@@ -195,13 +195,17 @@ service cloud.firestore {
                     );
     }
 
-    // Written by a scheduled function, never by a client. The count must not
-    // be derived by reading the presence collection - that is the one query
-    // that would actually cost money.
-    match /stats/{document} {
-      allow read: if request.auth != null;
-      allow write: if false;
-    }
+    // There is no /stats collection, and no function to write one. The
+    // proposal wanted both, so that the live count would not be derived by
+    // reading the presence collection - the one query that would actually
+    // cost money. It turned out not to be needed: `liveCount()` uses a
+    // count() aggregation, which Firestore bills as one read per thousand
+    // index entries, so the count costs one read without a document to hold
+    // it. Checked on 2026-11-29: nothing in the app reads /stats, and the
+    // Cloud Functions API has never been enabled on this project, so nothing
+    // was deployed out of band either. The catch-all below denies the path.
+    // This comment is here so that the next person reading these rules does
+    // not go looking for a scheduled function that was never written.
 
     // Nothing else exists yet.
     match /{document=**} {
