@@ -97,6 +97,50 @@ gcloud firestore fields ttls update endsAt --collection-group=presence --enable-
 (`--database` defaults to `(default)`, despite the synopsis listing it as
 required.) Allow ten minutes or more for the policy to become active.
 
+## 6. App Check
+
+The app ships with App Check wired in (`NSSBApp.installAppCheck`): App Attest
+on device, the debug provider on a simulator, installed before
+`FirebaseApp.configure()` so the first requests of a launch are attested too.
+
+**Nothing is enforced until you switch it on here, and the order matters.**
+Turning enforcement on before the clients in the wild can attest locks those
+clients out of the courtyard.
+
+1. **Firebase console → App Check → Apps.** Register the iOS app with the
+   **App Attest** provider. You need the Team ID (`3JMZLMZVTS`) and the
+   bundle ID (`com.lmunck.NSSB`).
+2. **Leave enforcement off.** The console starts showing a breakdown of
+   verified against unverified requests as builds with this code reach
+   people.
+3. **For a simulator or a fresh checkout**, run the app once and look in the
+   Xcode console for a line containing a debug token UUID. Paste it into
+   **App Check → Apps → ⋮ → Manage debug tokens**. One token per machine;
+   they are as good as a key, so do not commit one.
+
+   Until that token is registered you will see these on every launch, and
+   they are not a failure:
+
+   ```
+   [FirebaseAuth] Error getting App Check token; using placeholder token instead
+   [FirebaseFirestore] AppCheck failed: ...The server responded with an error
+   ```
+
+   The exchange is rejected because the console has never heard of this
+   token, Firebase falls back to a placeholder, and the request goes through
+   anyway because enforcement is off. It is in fact the clearest evidence
+   the client side is working: something is reaching the App Check server
+   and being turned away by name. Register the token and the lines stop.
+   Turn enforcement on without registering it and the requests stop
+   instead.
+4. **Only when the unverified share has gone to roughly nothing**, switch
+   enforcement on for **Cloud Firestore**. Anyone on an older build stops
+   being able to read or write presence at that moment, so it is worth
+   knowing what the oldest build still in use is before clicking it.
+
+Enforcement is per product, so Firestore and Authentication are separate
+switches. Only Firestore matters here.
+
 ## Costs
 
 Reads are the only thing worth watching. The design keeps them bounded:
