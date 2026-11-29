@@ -111,6 +111,13 @@ and how long is left; both score views read "Today, 3 breaks" rather than
 three loose scraps; the share control, the "got a light?" target and the
 strangers in the courtyard all say what they are.
 
+The watch score was heard with VoiceOver on an Ultra 3 on 2026-11-29 and
+reads as one figure rather than three scraps. **The iPhone side has not been
+heard by anybody** — the cigarette's own label, the menu icons, the share
+control and the courtyard are all written but unverified, and nothing on
+this machine can inspect them (`DEVELOPMENT.md` → "Looking at the views").
+Twenty seconds with VoiceOver on a phone settles it.
+
 What is left, in the order it matters:
 
 **`HueSelectorView` and `HueSliderView`.** Custom drag controls with no
