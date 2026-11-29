@@ -1,8 +1,8 @@
 # Known issues
 
-Ten. **Nothing here stops the app working**, but four of them stand between
+Nine. **Nothing here stops the app working**, but two of them stand between
 it and other people's phones: one is worth a glance, three are limits to live
-with, two are corners nobody has checked, and four came out of a readiness
+with, two are corners nobody has checked, and three came out of a readiness
 survey on 2026-11-27 and are about shipping rather than about the code.
 
 The watch path is no longer among them: background sync, the complication
@@ -22,7 +22,6 @@ has the record if it is ever wanted.
 | 7 | Nothing explains the courtyard | an onboarding pass |
 | 8 | The colour designer is still silent | a second pass |
 | 9 | App Check is not enforced | a console switch |
-| 10 | The `stats` function is not in this repo | finding out |
 
 ---
 
@@ -92,7 +91,7 @@ See `DEVELOPMENT.md` → "Rules tests (not set up)".
 
 ## Before other people have it
 
-Four things found by reading the project through on 2026-11-27 with the
+Three things found by reading the project through on 2026-11-27 with the
 question "could this go to testers tomorrow". None of them is a bug.
 
 ### 7. Nothing explains the courtyard
@@ -168,18 +167,9 @@ that bounded — durations capped, impersonation blocked by a per-break
 the worst case is junk documents and the bill for them rather than anything
 lost.
 
-### 10. The `stats` function is not in this repo
+### One small one that is not worth an entry
 
-`firestore.rules` says `/stats/{document}` is "written by a scheduled
-function, never by a client", and `firebase/` has no `functions/`. Either it
-is deployed out of band and undocumented, or nothing writes the collection
-and whatever reads it gets nothing. Nobody has checked which.
-
-### Two small ones that are not worth an entry
-
-`ITSAppUsesNonExemptEncryption` is not set anywhere, so every upload stops to
-ask about export compliance; one key in `NSSB/Info.plist` ends that. And
-there is no string catalogue — the app is English, which is fine as a
+There is no string catalogue — the app is English, which is fine as a
 decision and less fine as an oversight.
 
 ---
