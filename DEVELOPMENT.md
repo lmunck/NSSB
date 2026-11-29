@@ -138,8 +138,8 @@ assistive access either, so System Events cannot count the windows to say
 whether one exists at all. Checking accessibility labels from a session on
 this machine therefore cannot be done by inspection. What can be done is to
 write the spoken strings as pure functions and test those, and then hear the
-real thing on a device — which is what `docs/KNOWN_ISSUES.md` → issue 8 asks
-for.
+real thing on a device, which is how the main journey was checked on
+2026-11-27.
 
 The watch face's own store looks like a way round it and is not. The selected
 face is plain JSON at
