@@ -175,11 +175,9 @@ function, never by a client", and `firebase/` has no `functions/`. Either it
 is deployed out of band and undocumented, or nothing writes the collection
 and whatever reads it gets nothing. Nobody has checked which.
 
-### Two small ones that are not worth an entry
+### One small one that is not worth an entry
 
-`ITSAppUsesNonExemptEncryption` is not set anywhere, so every upload stops to
-ask about export compliance; one key in `NSSB/Info.plist` ends that. And
-there is no string catalogue — the app is English, which is fine as a
+There is no string catalogue — the app is English, which is fine as a
 decision and less fine as an oversight.
 
 ---
