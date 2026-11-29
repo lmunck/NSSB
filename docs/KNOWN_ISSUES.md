@@ -1,15 +1,19 @@
 # Known issues
 
-Eight. **Nothing here stops the app working**, but two of them stand between
+Seven. **Nothing here stops the app working**, and one of them stands between
 it and other people's phones: one is worth a glance, three are limits to live
-with, two are corners nobody has checked, and two came out of a readiness
-survey on 2026-11-27 and are about shipping rather than about the code.
+with, two are corners nobody has checked, and one came out of a readiness
+survey on 2026-11-27 and is about shipping rather than about the code.
 
 The watch path is no longer among them: background sync, the complication
 installing, rendering, counting down through a real break and rolling the count
 over at the end are all verified on hardware (2026-11-21 to 2026-11-24). Those
 entries are deleted rather than kept as history — `git log docs/KNOWN_ISSUES.md`
 has the record if it is ever wanted.
+
+The courtyard is explained now, which closes the entry that said nothing
+explained it: `NSSB/Views/IntroductionView.swift` is four cards shown once on
+first launch, and the info panel has a line that puts them back up.
 
 Accessibility is not on this list either, and that is a decision rather than an
 omission. The main journey did go through a VoiceOver pass (2026-11-27): the
@@ -30,8 +34,7 @@ carry to somebody who cannot see it. Don't re-open it as a finding.
 | 4 | One warning on CI, not ours | nothing |
 | 5 | Watch sync between simulators | a check |
 | 6 | Firestore rules untested | a test suite |
-| 7 | Nothing explains the courtyard | an onboarding pass |
-| 8 | App Check is not enforced | a console switch |
+| 7 | App Check is not enforced | a console switch |
 
 ---
 
@@ -101,18 +104,10 @@ See `DEVELOPMENT.md` → "Rules tests (not set up)".
 
 ## Before other people have it
 
-Two things found by reading the project through on 2026-11-27 with the
-question "could this go to testers tomorrow". Neither of them is a bug.
+One thing found by reading the project through on 2026-11-27 with the
+question "could this go to testers tomorrow". It is not a bug.
 
-### 7. Nothing explains the courtyard
-
-There is no onboarding, no first-run anything. The courtyard — asking the
-whole yard for a light rather than a person, waiting for company, what the
-anonymity actually guarantees — is the most distinctive thing the app does
-and the least self-evident. Handed to a tester cold, it produces feedback
-about confusion instead of feedback about the idea.
-
-### 8. App Check is not enforced
+### 7. App Check is not enforced
 
 The client half is done: App Attest on device, the debug provider on a
 simulator, installed before `FirebaseApp.configure()`. **It changes nothing

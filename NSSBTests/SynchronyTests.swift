@@ -962,6 +962,22 @@ final class RenderTests: XCTestCase {
             ReachOutView(state: .alone, unlit: true, reach: {}, clear: {})
         }
     }
+
+    /// All four introduction cards. What this is for is the words: four
+    /// paragraphs that have to fit on a phone between a heading and a row
+    /// of controls, which nothing but a picture will tell you.
+    ///
+    /// `startingAt` is here for exactly this. ImageRenderer runs nothing, so
+    /// three of the four cards cannot be reached by tapping.
+    func testRenderTheIntroduction() throws {
+
+        for beat in CourtyardIntroduction.beats {
+            try render("intro-\(beat.id)", size: screen) {
+                IntroductionView(startingAt: beat.id, done: {})
+            }
+            print("  card \(beat.id): \(beat.title)")
+        }
+    }
 }
 
 /// Runs a view for real and photographs it as it goes.

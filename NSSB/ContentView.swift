@@ -28,6 +28,18 @@ struct ContentView: View {
     /// Set at the moment the two tips touch, which is what lights the
     /// cigarette. Nothing else writes it.
     @State private var litByStranger:Date? = nil
+
+    /// Whether somebody has been through the introduction on this phone.
+    ///
+    /// Everybody gets it once, not only a new install. The courtyard arrived
+    /// in 1.3, so the people most likely to be confused by it are exactly
+    /// the ones who have had the app for years - and they have never been
+    /// shown an introduction either, so there is nothing to be repeating.
+    @AppStorage(CourtyardIntroduction.seenKey) private var introductionSeen = false
+
+    /// Whether it is up right now. Separate from the flag above, because the
+    /// info panel can put it back up long after the flag was set.
+    @State private var introducing = false
     
     var body: some View {
         
@@ -91,7 +103,11 @@ struct ContentView: View {
                     HStack(spacing: 0) {
                         
                         
-                        InfoView(menu: $menu, data: model.data)
+                        InfoView(
+                            menu: $menu,
+                            data: model.data,
+                            showIntroduction: { introducing = true }
+                        )
                             .opacity(infoOpacity)
                             .frame(width: viewWidth)
                         
@@ -198,6 +214,16 @@ struct ContentView: View {
                 // Aiming at somebody who is asking is already the decision -
                 // a card that asks whether you meant it is a click charged
                 // for nothing, and these gestures are meant to cost nothing.
+
+                // What all of this is, for somebody seeing it for the first
+                // time. Over everything, including the menu: there is
+                // nothing else to do while it is up.
+                if introducing {
+                    IntroductionView(done: {
+                        withAnimation(.easeInOut(duration: 0.3)) { introducing = false }
+                    })
+                    .transition(.opacity)
+                }
             }
             // Named so that somebody walking out of the courtyard and over
             // to your hand can work out where they were standing. The two
@@ -205,6 +231,15 @@ struct ContentView: View {
             // whole feature.
             .coordinateSpace(name: Courtyard.space)
             .foregroundColor(Color.foregroundInactive)
+            .onAppear {
+                // Marked seen as it goes up rather than when it is finished.
+                // Somebody who force-quits halfway through has still seen
+                // it, and an introduction that comes back because you left
+                // the app is an app arguing with you.
+                guard introductionSeen == false else { return }
+                introducing = true
+                introductionSeen = true
+            }
             .onChange(of: presence.courtyard) { _, current in
                 // Their cigarette went out, so the card goes with it.
                 if let selected = selectedOther,

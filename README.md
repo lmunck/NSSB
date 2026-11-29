@@ -18,6 +18,7 @@ An iPhone + Apple Watch app for taking a 5-minute "smoke break" **without the ci
 | Random daily reminders | ✅ | – |
 | Cigarette designer, names from a curated pool, share links | ✅ | randomise + share |
 | Courtyard: anonymous presence, "got a light?", waiting for company | ✅ | haptic when you're lit |
+| Four-card introduction to the courtyard, once on first launch | ✅ | – |
 | Phone ⇄ watch sync (live messages + background application context) | ✅ | ✅ |
 | Watch face complication: today's breaks / live break countdown | – | ✅ |
 
@@ -51,7 +52,8 @@ NSSB/                        iOS app
   Logic/ReminderRepository.swift
   Logic/Presence/             Courtyard: PresenceService protocol, Firestore + simulated
                               implementations, PresenceRepository, asks and waits
-  Views/                      Courtyard, ask/wait, companion, settings, info, share
+  Views/                      Courtyard, ask/wait, companion, settings, info, share,
+                              the first-run introduction
   Support/                    iOS-only helpers (pager drag, keyboard, fonts)
 NSSB WatchKit Extension/     watchOS app sources ("NSSB WatchKit App" target)
   Logic/WCSessionWatch.swift  Watch state store + phone sync

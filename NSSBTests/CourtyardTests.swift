@@ -156,4 +156,45 @@ final class CourtyardTests: XCTestCase {
             design: CigDesign()
         )
     }
+
+    // MARK: What the courtyard is, said once
+
+    /// `IntroductionView` reads `beats[beat]` by index and lights the
+    /// progress mark whose `id` matches that index, so an id that is not its
+    /// own position shows the wrong card as current - which is the kind of
+    /// thing nobody notices until a card is inserted in the middle.
+    func testEveryBeatKnowsItsOwnPosition() {
+        for (index, beat) in CourtyardIntroduction.beats.enumerated() {
+            XCTAssertEqual(beat.id, index, "beat \(index) is numbered \(beat.id)")
+        }
+    }
+
+    /// Four cards, each with something on it. The count is asserted because
+    /// the view draws one progress mark per beat and the row has room for a
+    /// handful, not for a chapter list.
+    func testTheIntroductionIsFourCardsWithWordsOnThem() {
+
+        XCTAssertEqual(CourtyardIntroduction.beats.count, 4)
+
+        for beat in CourtyardIntroduction.beats {
+            XCTAssertFalse(beat.title.isEmpty, "beat \(beat.id) has no title")
+            XCTAssertFalse(beat.body.isEmpty, "beat \(beat.id) has no body")
+
+            // A card, not a page. The body sits between two spacers at
+            // .callout on the narrowest phone this ships to, and somewhere
+            // past this it stops being something anybody reads before
+            // tapping on.
+            XCTAssertLessThanOrEqual(
+                beat.body.count, 320,
+                "beat \(beat.id) is \(beat.body.count) characters, which is a panel rather than a card"
+            )
+        }
+    }
+
+    /// The last card is the way out, so its label has to say what happens
+    /// rather than offer another one of itself.
+    func testTheLastCardDoesNotSayNext() {
+        XCTAssertFalse(CourtyardIntroduction.finish.isEmpty)
+        XCTAssertNotEqual(CourtyardIntroduction.finish, "next")
+    }
 }

@@ -46,5 +46,6 @@ Several sessions may be open on this repo at once, and in November 2026 two of t
 | Courtyard | `NSSB/Logic/Presence/`, `NSSB/Views/Courtyard*.swift`, `firebase/` |
 | Reminders | `NSSB/Logic/ReminderRepository.swift`, `NSSB/Views/SettingsSubviews/ReminderView.swift` |
 | Names | `Shared/Logic/CigNamer.swift` |
+| First-run introduction | `NSSB/Views/IntroductionView.swift` |
 | Watch complication | `NSSBComplications/NSSBComplications.swift`, `Shared/Logic/SharedContainer.swift` |
 | Logging channels | `Shared/Logic/Log.swift` |
