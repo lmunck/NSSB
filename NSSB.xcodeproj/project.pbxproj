@@ -84,6 +84,7 @@
 		68D1CE0530A9CFC800FEA578 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 68D1CE0430A9CFC800FEA578 /* FirebaseAuth */; };
 		68D1CE0730A9CFC800FEA578 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 68D1CE0630A9CFC800FEA578 /* FirebaseCore */; };
 		68D1CE0930A9CFC800FEA578 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 68D1CE0830A9CFC800FEA578 /* FirebaseFirestore */; };
+		5CA7C0DE3F000000000000B1 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = 5CA7C0DE3F000000000000B0 /* FirebaseAppCheck */; };
 		68D2FCE4284361E200529BB1 /* NSSBApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68D2FCE3284361E200529BB1 /* NSSBApp.swift */; };
 		68D2FCE6284361E200529BB1 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68D2FCE5284361E200529BB1 /* ContentView.swift */; };
 		68D2FCE8284361E900529BB1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 68D2FCE7284361E900529BB1 /* Assets.xcassets */; };
@@ -284,6 +285,7 @@
 				68D1CE0730A9CFC800FEA578 /* FirebaseCore in Frameworks */,
 				68D1CE0530A9CFC800FEA578 /* FirebaseAuth in Frameworks */,
 				68D1CE0930A9CFC800FEA578 /* FirebaseFirestore in Frameworks */,
+				5CA7C0DE3F000000000000B1 /* FirebaseAppCheck in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -606,6 +608,7 @@
 				68D1CE0430A9CFC800FEA578 /* FirebaseAuth */,
 				68D1CE0630A9CFC800FEA578 /* FirebaseCore */,
 				68D1CE0830A9CFC800FEA578 /* FirebaseFirestore */,
+				5CA7C0DE3F000000000000B0 /* FirebaseAppCheck */,
 			);
 			productName = NSSB;
 			productReference = 68D2FCE0284361E200529BB1 /* NSSB.app */;
@@ -1314,6 +1317,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 68D1CE0330A9CFC800FEA578 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseFirestore;
+		};
+		5CA7C0DE3F000000000000B0 /* FirebaseAppCheck */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 68D1CE0330A9CFC800FEA578 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAppCheck;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

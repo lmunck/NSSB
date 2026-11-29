@@ -11,6 +11,10 @@ import SwiftUI
 import FirebaseCore
 #endif
 
+#if canImport(FirebaseAppCheck)
+import FirebaseAppCheck
+#endif
+
 @main
 struct NSSBApp: App {
     
@@ -25,6 +29,7 @@ struct NSSBApp: App {
         // before, on the simulated presence service.
         #if canImport(FirebaseCore)
         if Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil {
+            Self.installAppCheck()
             FirebaseApp.configure()
         }
         #endif
@@ -89,3 +94,52 @@ struct NSSBApp: App {
         }
     }
 }
+
+#if canImport(FirebaseAppCheck)
+
+extension NSSBApp {
+
+    /// Proof that whatever is talking to Firestore is this app, on a real
+    /// device.
+    ///
+    /// The key in `GoogleService-Info.plist` is not a secret and cannot be
+    /// one: it ships inside every App Store build. Anonymous auth will hand
+    /// a token to anybody who asks with it. So until now the only thing
+    /// between the courtyard and a script was `firestore.rules`, which is
+    /// careful work but can only bound what a forged client is allowed to
+    /// write - not stop it writing. App Check is the part that asks who is
+    /// calling before the rules ask what they want.
+    ///
+    /// Must be set *before* `FirebaseApp.configure()`, or the first requests
+    /// of the launch go out unattested.
+    ///
+    /// Nothing changes for anybody until enforcement is switched on in the
+    /// Firebase console, which is deliberately not part of shipping this:
+    /// see `firebase/README.md` for the order it has to happen in.
+    static func installAppCheck() {
+
+        #if targetEnvironment(simulator)
+        // A simulator has neither App Attest nor DeviceCheck, so there is
+        // nothing real to attest with. The debug provider prints a token on
+        // first launch; it is worth nothing until it is pasted into the
+        // console, and it only matters at all once enforcement is on.
+        AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())
+        #else
+        AppCheck.setAppCheckProviderFactory(NSSBAppCheckFactory())
+        #endif
+    }
+}
+
+/// App Attest, and only App Attest.
+///
+/// `DeviceCheckProvider` is the fallback for iOS 13 and earlier. This app is
+/// iOS 17 and up, so there is nothing here old enough to need it and a
+/// fallback would only be a branch nobody ever takes.
+private final class NSSBAppCheckFactory: NSObject, AppCheckProviderFactory {
+
+    func createProvider(with app: FirebaseApp) -> AppCheckProvider? {
+        AppAttestProvider(app: app)
+    }
+}
+
+#endif

@@ -21,7 +21,7 @@ has the record if it is ever wanted.
 | 6 | Firestore rules untested | a test suite |
 | 7 | Nothing explains the courtyard | an onboarding pass |
 | 8 | The colour designer is still silent | a second pass |
-| 9 | No Firebase App Check | a config change |
+| 9 | App Check is not enforced | a console switch |
 | 10 | The `stats` function is not in this repo | finding out |
 
 ---
@@ -144,15 +144,29 @@ done in the same sitting.
 about whether VoiceOver has anything to say, not about whether the text
 survives being made larger.
 
-### 9. No Firebase App Check
+### 9. App Check is not enforced
 
-Auth is anonymous and the API key ships inside the binary, as it must, so
-anyone who pulls the key can mint a token and write to the courtyard. The
-rules in `firebase/firestore.rules` are what keeps that bounded — durations
-capped, impersonation blocked by a per-break `ownerHash`, races settled
-server side, litter collectable by anyone — so the worst case is junk
-documents and the bill for them rather than anything lost. App Check is the
-standard answer and is worth having before a public link exists.
+The client half is done: App Attest on device, the debug provider on a
+simulator, installed before `FirebaseApp.configure()`. **It changes nothing
+until enforcement is switched on in the Firebase console**, and that is not
+a step to take blind — turning it on locks out every build in the wild that
+cannot attest. `firebase/README.md` → "6. App Check" has the order.
+
+The app was registered with App Attest on 2026-11-29 and the server stopped
+refusing the token. What still appears in a **test** run is
+`SecItemCopyMatching (-34018)` — a keychain error the test host has had all
+along, with or without App Check, and the first link in the chain that ends
+in `Presence - count failed: Missing or insufficient permissions`. A plain
+app launch logs none of it. `firebase/README.md` → "6. App Check" tells the
+two errors apart.
+
+Until then the position is unchanged: auth is anonymous and the API key
+ships inside the binary, as it must, so anyone who pulls the key can mint a
+token and write to the courtyard. `firebase/firestore.rules` is what keeps
+that bounded — durations capped, impersonation blocked by a per-break
+`ownerHash`, races settled server side, litter collectable by anyone — so
+the worst case is junk documents and the bill for them rather than anything
+lost.
 
 ### 10. The `stats` function is not in this repo
 

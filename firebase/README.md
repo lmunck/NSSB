@@ -97,6 +97,58 @@ gcloud firestore fields ttls update endsAt --collection-group=presence --enable-
 (`--database` defaults to `(default)`, despite the synopsis listing it as
 required.) Allow ten minutes or more for the policy to become active.
 
+## 6. App Check
+
+The app ships with App Check wired in (`NSSBApp.installAppCheck`): App Attest
+on device, the debug provider on a simulator, installed before
+`FirebaseApp.configure()` so the first requests of a launch are attested too.
+
+**Nothing is enforced until you switch it on here, and the order matters.**
+Turning enforcement on before the clients in the wild can attest locks those
+clients out of the courtyard.
+
+1. **Firebase console → App Check → Apps.** Register the iOS app with the
+   **App Attest** provider. You need the Team ID (`3JMZLMZVTS`) and the
+   bundle ID (`com.lmunck.NSSB`).
+2. **Leave enforcement off.** The console starts showing a breakdown of
+   verified against unverified requests as builds with this code reach
+   people.
+3. **For a simulator or a fresh checkout**, run the app once and look in the
+   Xcode console for a line containing a debug token UUID. Paste it into
+   **App Check → Apps → ⋮ → Manage debug tokens**. One token per machine;
+   they are as good as a key, so do not commit one.
+
+   Two different errors turn up around this, and they mean opposite things.
+
+   **`The server responded with an error`** — the console has never heard of
+   this token. The exchange is refused, Firebase falls back to a placeholder,
+   and the request goes through anyway because enforcement is off. Ironically
+   it is proof the client works: something reached the App Check server and
+   was turned away by name. Register the token and it stops. Turn enforcement
+   on *without* registering it and the requests stop instead.
+
+   **`SecItemCopyMatching (-34018)`** — `errSecMissingEntitlement`, a keychain
+   failure, and nothing to do with App Check. It appears when the app runs
+   inside the unit-test host, which has no keychain access group of its own.
+   `main` showed the same thing before App Check existed, as
+   `FIRAuthErrorDomain code 17995 - An error occurred when accessing the
+   keychain`, and it is the first link in a chain worth recognising: no
+   keychain, so anonymous sign-in fails, so the `stats/live` read goes out
+   unauthenticated, so the rules deny it and the log says
+   `Presence - count failed: Missing or insufficient permissions`. All four
+   lines are one cause, all four are test-host only, and a plain app launch
+   shows none of them.
+
+   This project's iOS app was registered with App Attest, and this machine's
+   simulator token added, on 2026-11-29. Enforcement is still off.
+4. **Only when the unverified share has gone to roughly nothing**, switch
+   enforcement on for **Cloud Firestore**. Anyone on an older build stops
+   being able to read or write presence at that moment, so it is worth
+   knowing what the oldest build still in use is before clicking it.
+
+Enforcement is per product, so Firestore and Authentication are separate
+switches. Only Firestore matters here.
+
 ## Costs
 
 Reads are the only thing worth watching. The design keeps them bounded:
