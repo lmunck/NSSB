@@ -208,7 +208,20 @@ struct InlineView: View {
                 Image(systemName: breakSymbol)
             }
         } else {
-            Label("\(entry.breaksToday) non-smoking \(entry.breaksToday == 1 ? "break" : "breaks")", systemImage: breakSymbol)
+            // "N breaks today", not "N non-smoking breaks", which was too long
+            // for a small watch and had never been seen on one. The
+            // measurement is not close: the old string with its symbol needs
+            // about 155-180pt, and a 40mm watch is 162pt wide bezel to bezel,
+            // so it was truncating at one digit as well. The digit was six
+            // points; the watch is forty. What the Ultra 3 glance of
+            // 2026-11-27 proved was that it fits the widest wrist Apple
+            // sells, and nothing more.
+            //
+            // Nothing is lost in dropping the words. The lungs symbol is
+            // sitting against the number, the rectangular family says
+            // "Non-smoking" in full, and these are the words that family's
+            // second line and the corner's label already use.
+            Label("\(entry.breaksToday) \(entry.breaksToday == 1 ? "break" : "breaks") today", systemImage: breakSymbol)
         }
     }
 }

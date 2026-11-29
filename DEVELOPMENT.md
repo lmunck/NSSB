@@ -126,8 +126,14 @@ with no window and no menu bar, so there is nothing to click. A watch simulator
 boots, takes an app and answers `pluginkit` perfectly well without it — what
 cannot be done is the one thing a watch face needs, which is tapping through
 Edit to put a complication in a slot. So the complication's four layouts cannot
-be checked from a session on this machine at all, only in Xcode previews or on a
-watch (`docs/KNOWN_ISSUES.md` → issue 1).
+be checked from a session on this machine at all, only in Xcode previews or on
+a watch — and the previews are no nearer. Xcode is granted at tier "click",
+which blocks typing, the menu bar and pop-up menus, and opening the canvas and
+pointing it at a small watch needs all three. On 2026-11-29 the inline label
+was settled by measuring the string with `NSFont.systemFont` instead, read as
+an upper bound because SF Pro on the Mac is a little wider than SF Compact on
+the watch. Arithmetic against a known screen width is not a photograph, but it
+does answer a question of the form "does this fit".
 
 Accessibility Inspector is the same wall, which is worth knowing before
 trying it. It launches, it answers its menu bar — `Window > Show Main Window`
