@@ -129,6 +129,18 @@ Edit to put a complication in a slot. So the complication's four layouts cannot
 be checked from a session on this machine at all, only in Xcode previews or on a
 watch (`docs/KNOWN_ISSUES.md` → issue 1).
 
+Accessibility Inspector is the same wall, which is worth knowing before
+trying it. It launches, it answers its menu bar — `Window > Show Main Window`
+presses fine — and it still has no window any session tool can enumerate, so
+there is nothing to screenshot and nothing to query; `app_ax_find` reads the
+elements of a screenshot, so it goes down with it. `osascript` is not granted
+assistive access either, so System Events cannot count the windows to say
+whether one exists at all. Checking accessibility labels from a session on
+this machine therefore cannot be done by inspection. What can be done is to
+write the spoken strings as pure functions and test those, and then hear the
+real thing on a device — which is what `docs/KNOWN_ISSUES.md` → issue 8 asks
+for.
+
 The watch face's own store looks like a way round it and is not. The selected
 face is plain JSON at
 
