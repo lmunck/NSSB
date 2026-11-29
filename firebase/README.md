@@ -118,21 +118,29 @@ clients out of the courtyard.
    **App Check → Apps → ⋮ → Manage debug tokens**. One token per machine;
    they are as good as a key, so do not commit one.
 
-   Until that token is registered you will see these on every launch, and
-   they are not a failure:
+   Two different errors turn up around this, and they mean opposite things.
 
-   ```
-   [FirebaseAuth] Error getting App Check token; using placeholder token instead
-   [FirebaseFirestore] AppCheck failed: ...The server responded with an error
-   ```
+   **`The server responded with an error`** — the console has never heard of
+   this token. The exchange is refused, Firebase falls back to a placeholder,
+   and the request goes through anyway because enforcement is off. Ironically
+   it is proof the client works: something reached the App Check server and
+   was turned away by name. Register the token and it stops. Turn enforcement
+   on *without* registering it and the requests stop instead.
 
-   The exchange is rejected because the console has never heard of this
-   token, Firebase falls back to a placeholder, and the request goes through
-   anyway because enforcement is off. It is in fact the clearest evidence
-   the client side is working: something is reaching the App Check server
-   and being turned away by name. Register the token and the lines stop.
-   Turn enforcement on without registering it and the requests stop
-   instead.
+   **`SecItemCopyMatching (-34018)`** — `errSecMissingEntitlement`, a keychain
+   failure, and nothing to do with App Check. It appears when the app runs
+   inside the unit-test host, which has no keychain access group of its own.
+   `main` showed the same thing before App Check existed, as
+   `FIRAuthErrorDomain code 17995 - An error occurred when accessing the
+   keychain`, and it is the first link in a chain worth recognising: no
+   keychain, so anonymous sign-in fails, so the `stats/live` read goes out
+   unauthenticated, so the rules deny it and the log says
+   `Presence - count failed: Missing or insufficient permissions`. All four
+   lines are one cause, all four are test-host only, and a plain app launch
+   shows none of them.
+
+   This project's iOS app was registered with App Attest, and this machine's
+   simulator token added, on 2026-11-29. Enforcement is still off.
 4. **Only when the unverified share has gone to roughly nothing**, switch
    enforcement on for **Cloud Firestore**. Anyone on an older build stops
    being able to read or write presence at that moment, so it is worth

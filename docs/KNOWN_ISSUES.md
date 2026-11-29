@@ -117,11 +117,13 @@ until enforcement is switched on in the Firebase console**, and that is not
 a step to take blind — turning it on locks out every build in the wild that
 cannot attest. `firebase/README.md` → "6. App Check" has the order.
 
-Running the app or the tests now logs `Error getting App Check token; using
-placeholder token instead` and `AppCheck failed`. Nothing is broken: this
-machine's debug token has never been registered, so the exchange is refused
-and Firebase falls back to a placeholder, which works because enforcement is
-off. The lines stop once the token is registered.
+The app was registered with App Attest on 2026-11-29 and the server stopped
+refusing the token. What still appears in a **test** run is
+`SecItemCopyMatching (-34018)` — a keychain error the test host has had all
+along, with or without App Check, and the first link in the chain that ends
+in `Presence - count failed: Missing or insufficient permissions`. A plain
+app launch logs none of it. `firebase/README.md` → "6. App Check" tells the
+two errors apart.
 
 Until then the position is unchanged: auth is anonymous and the API key
 ships inside the binary, as it must, so anyone who pulls the key can mint a
