@@ -117,9 +117,29 @@ The simulator's automation panel does not work on this machine. It fails with
 `Failed to initialize simulator device set`, because it goes looking for a
 CoreSimulator framework at a path Xcode 27 no longer uses — Xcode 27 moved the
 simulator into `Xcode.app/Contents/Applications/DeviceHub.app` and dropped
-`Contents/Developer/Applications` entirely. So there is no way to tap through
-the app from a session and watch what happens. `xcrun simctl` still boots,
+`Contents/Developer/Applications` entirely. `xcrun simctl` still boots,
 installs, launches and screenshots; it just cannot tap.
+
+**The iOS Simulator control tool can tap, and that is how the introduction was
+checked on 2026-11-30.** This paragraph used to end "so there is no way to tap
+through the app from a session and watch what happens", which was true of the
+automation panel and of `simctl` and was then read as true of everything. It is
+not: attaching to a booted iPhone simulator and driving it by tap, swipe and
+screenshot works, and the four introduction cards were advanced, skipped and
+finished that way. Anything in this file that reads like "it cannot be used,
+only photographed" is worth retrying before it is believed.
+
+Two things about it worth knowing. Tap coordinates are 1:1 with the screenshot:
+the tool reports its tap space (`402x874 points` for an iPhone 18 Pro) and the
+screenshot is an exact multiple of it, so divide and tap — an earlier note
+about scaling coordinates by 1.054 no longer applies and would now miss. And
+check what the view does with a *missed* tap before concluding a control is
+dead: in `IntroductionView` the whole card advances, so a "skip" that misses
+looks like a working "next" rather than like nothing happening.
+
+The watch is a separate question and still unanswered. Nothing here has been
+tried against a watch simulator, so the complication paragraph below stands as
+written.
 
 And `DeviceHub.app` itself opens no window here: it runs as an agent process
 with no window and no menu bar, so there is nothing to click. A watch simulator

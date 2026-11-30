@@ -1,9 +1,10 @@
 # Known issues
 
-Six. **Nothing here stops the app working**, and one of them stands between it
-and other people's phones: three are limits to live with, two are corners
-nobody has checked, and one came out of a readiness survey on 2026-11-27 and is
-about shipping rather than about the code.
+Seven. **Nothing here stops the app working**, and one of them stands between
+it and other people's phones: three are limits to live with, two are corners
+nobody has checked, one came out of a readiness survey on 2026-11-27 and is
+about shipping rather than about the code, and one came out of tapping through
+the introduction on 2026-11-30, which is the first time anybody had.
 
 The watch path is no longer among them: background sync, the complication
 installing, rendering, counting down through a real break and rolling the count
@@ -13,7 +14,9 @@ has the record if it is ever wanted.
 
 The courtyard is explained now, which closes the entry that said nothing
 explained it: `NSSB/Views/IntroductionView.swift` is four cards shown once on
-first launch, and the info panel has a line that puts them back up.
+first launch. Once, and only once — see entry 7. This paragraph used to end
+"and the info panel has a line that puts them back up", which was never true of
+any build.
 
 The inline label came off the list by being measured rather than looked at. `"12
 non-smoking breaks"` needs roughly 155-180pt with its symbol, and a 40mm watch
@@ -44,6 +47,7 @@ carry to somebody who cannot see it. Don't re-open it as a finding.
 | 4 | Watch sync between simulators | a check |
 | 5 | Firestore rules untested | a test suite |
 | 6 | App Check is not enforced | a console switch |
+| 7 | No way back to the introduction | a decision, then a line |
 
 ---
 
@@ -89,8 +93,10 @@ See `DEVELOPMENT.md` → "Rules tests (not set up)".
 
 ## Before other people have it
 
-One thing found by reading the project through on 2026-11-27 with the
-question "could this go to testers tomorrow". It is not a bug.
+Two. The first came out of reading the project through on 2026-11-27 with the
+question "could this go to testers tomorrow", and is not a bug. The second came
+out of tapping through the introduction on 2026-11-30: a way back to it that
+three documents described and nobody had written.
 
 ### 6. App Check is not enforced
 
@@ -115,6 +121,37 @@ that bounded — durations capped, impersonation blocked by a per-break
 `ownerHash`, races settled server side, litter collectable by anyone — so
 the worst case is junk documents and the bill for them rather than anything
 lost.
+
+### 7. There is no way back to the introduction
+
+Three places said the info panel could put the four cards up again: the commit
+that added them, the paragraph at the top of this file, and pull request #14.
+No such line was ever written. `introducing` is set true in exactly one place,
+`ContentView`'s `.onAppear`, behind `introductionSeen == false`, and
+`IntroductionView(` is constructed only there, in its own preview, and in the
+render test. There is no second path.
+
+So somebody who taps "skip" on the first card never sees it again — which is
+precisely what the argument for putting a line in the info panel said must not
+happen, since skipping whatever appears before you have touched an app is what
+most people do. The argument was right, and was written down as though it had
+been acted on.
+
+**Found by tapping through it on 2026-11-30**, on an iPhone 18 Pro simulator,
+the first time anybody had used the cards rather than photographed them.
+Everything else about them works: all four advance on a tap anywhere, the
+headings hold their line between a long card and a short one, "skip" leaves at
+once, the last card says "light one up" and lands on the cigarette, and
+`courtyard.introductionSeen` survives a relaunch after a skip.
+
+Fixing it is a line in the info panel and an `introducing = true`. It is listed
+here rather than done because shipping 1.3 without it is a decision somebody
+can reasonably make: everybody is shown the introduction once, and the info
+panel explains the courtyard in prose a little further down.
+
+The commit message is left standing. History is not rewritten here, and a
+commit that describes an intention accurately is not improved by being edited
+to describe the outcome.
 
 ### One small one that is not worth an entry
 
