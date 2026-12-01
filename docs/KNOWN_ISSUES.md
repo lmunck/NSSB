@@ -145,7 +145,7 @@ once, the last card says "light one up" and lands on the cigarette, and
 `courtyard.introductionSeen` survives a relaunch after a skip.
 
 Fixing it is a line in the info panel and an `introducing = true`. It is listed
-here rather than done because shipping 1.3 without it is a decision somebody
+here rather than done because shipping 2.0 without it is a decision somebody
 can reasonably make: everybody is shown the introduction once, and the info
 panel explains the courtyard in prose a little further down.
 
@@ -194,11 +194,23 @@ complication looks identical to the one already installed and is never replaced.
 The old copy keeps working, which is what makes this so slow to spot. Restarting
 the watch does not help.
 
-It is `1.3 (2)` as of 2026-11-27, raised from `(1)` for the iOS app, the watch
-app and `NSSBComplications` together — App Store Connect wants the embedded watch
-app and its extension to agree, so they move as a set and `NSSBTests` keeps its
-own. Raise it again whenever a build is meant to land on a watch through the
-iPhone's Watch app.
+It is `2.0 (1)` as of 2026-12-01, for the iOS app, the watch app and
+`NSSBComplications` together — App Store Connect wants the embedded watch app
+and its extension to agree, so they move as a set and `NSSBTests` keeps its
+own. Raise the build number again whenever a build is meant to land on a watch
+through the iPhone's Watch app; build numbers only have to be unique within a
+version, which is why this one went back to `(1)`.
+
+**It was `1.3 (2)` until 2026-12-01, and 1.3 was the wrong number to carry.**
+1.3 went on the App Store on 2024-11-16 and the last build uploaded for it was
+`1.3 (1)` on 2024-11-10, so Apple had closed that version to new builds over a
+year before the courtyard, the complication, the reminders and the introduction
+were written. All of that work sat in the repository labelled as the version
+already on sale. **The repository has no tags and nothing local records what
+shipped**, so `MARKETING_VERSION` is not evidence: ask App Store Connect
+(`xcrun altool --list-apps`, or `/v1/apps/<id>/appStoreVersions`) before
+treating a version as unreleased. Two readiness passes read the repository and
+missed this.
 
 **What it looks like when it bites.** On 2026-11-27 the complication drew today's
 count on every family during a live break, with no cigarette and no countdown.
