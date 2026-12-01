@@ -117,17 +117,43 @@ The simulator's automation panel does not work on this machine. It fails with
 `Failed to initialize simulator device set`, because it goes looking for a
 CoreSimulator framework at a path Xcode 27 no longer uses — Xcode 27 moved the
 simulator into `Xcode.app/Contents/Applications/DeviceHub.app` and dropped
-`Contents/Developer/Applications` entirely. So there is no way to tap through
-the app from a session and watch what happens. `xcrun simctl` still boots,
+`Contents/Developer/Applications` entirely. `xcrun simctl` still boots,
 installs, launches and screenshots; it just cannot tap.
+
+**The iOS Simulator control tool can tap, and that is how the introduction was
+checked on 2026-11-30.** This paragraph used to end "so there is no way to tap
+through the app from a session and watch what happens", which was true of the
+automation panel and of `simctl` and was then read as true of everything. It is
+not: attaching to a booted iPhone simulator and driving it by tap, swipe and
+screenshot works, and the four introduction cards were advanced, skipped and
+finished that way. Anything in this file that reads like "it cannot be used,
+only photographed" is worth retrying before it is believed.
+
+Two things about it worth knowing. Tap coordinates are 1:1 with the screenshot:
+the tool reports its tap space (`402x874 points` for an iPhone 18 Pro) and the
+screenshot is an exact multiple of it, so divide and tap — an earlier note
+about scaling coordinates by 1.054 no longer applies and would now miss. And
+check what the view does with a *missed* tap before concluding a control is
+dead: in `IntroductionView` the whole card advances, so a "skip" that misses
+looks like a working "next" rather than like nothing happening.
+
+The watch is a separate question and still unanswered. Nothing here has been
+tried against a watch simulator, so the complication paragraph below stands as
+written.
 
 And `DeviceHub.app` itself opens no window here: it runs as an agent process
 with no window and no menu bar, so there is nothing to click. A watch simulator
 boots, takes an app and answers `pluginkit` perfectly well without it — what
 cannot be done is the one thing a watch face needs, which is tapping through
 Edit to put a complication in a slot. So the complication's four layouts cannot
-be checked from a session on this machine at all, only in Xcode previews or on a
-watch (`docs/KNOWN_ISSUES.md` → issue 1).
+be checked from a session on this machine at all, only in Xcode previews or on
+a watch — and the previews are no nearer. Xcode is granted at tier "click",
+which blocks typing, the menu bar and pop-up menus, and opening the canvas and
+pointing it at a small watch needs all three. On 2026-11-29 the inline label
+was settled by measuring the string with `NSFont.systemFont` instead, read as
+an upper bound because SF Pro on the Mac is a little wider than SF Compact on
+the watch. Arithmetic against a known screen width is not a photograph, but it
+does answer a question of the form "does this fit".
 
 Accessibility Inspector is the same wall, which is worth knowing before
 trying it. It launches, it answers its menu bar — `Window > Show Main Window`
@@ -138,8 +164,8 @@ assistive access either, so System Events cannot count the windows to say
 whether one exists at all. Checking accessibility labels from a session on
 this machine therefore cannot be done by inspection. What can be done is to
 write the spoken strings as pure functions and test those, and then hear the
-real thing on a device — which is what `docs/KNOWN_ISSUES.md` → issue 8 asks
-for.
+real thing on a device, which is how the main journey was checked on
+2026-11-27.
 
 The watch face's own store looks like a way round it and is not. The selected
 face is plain JSON at

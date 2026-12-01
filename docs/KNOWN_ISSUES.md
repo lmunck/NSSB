@@ -1,9 +1,10 @@
 # Known issues
 
-Nine. **Nothing here stops the app working**, but two of them stand between
-it and other people's phones: one is worth a glance, three are limits to live
-with, two are corners nobody has checked, and three came out of a readiness
-survey on 2026-11-27 and are about shipping rather than about the code.
+Seven. **Nothing here stops the app working**, and one of them stands between
+it and other people's phones: three are limits to live with, two are corners
+nobody has checked, one came out of a readiness survey on 2026-11-27 and is
+about shipping rather than about the code, and one came out of tapping through
+the introduction on 2026-11-30, which is the first time anybody had.
 
 The watch path is no longer among them: background sync, the complication
 installing, rendering, counting down through a real break and rolling the count
@@ -11,57 +12,58 @@ over at the end are all verified on hardware (2026-11-21 to 2026-11-24). Those
 entries are deleted rather than kept as history — `git log docs/KNOWN_ISSUES.md`
 has the record if it is ever wanted.
 
+The courtyard is explained now, which closes the entry that said nothing
+explained it: `NSSB/Views/IntroductionView.swift` is four cards shown once on
+first launch. Once, and only once — see entry 7. This paragraph used to end
+"and the info panel has a line that puts them back up", which was never true of
+any build.
+
+The inline label came off the list by being measured rather than looked at. `"12
+non-smoking breaks"` needs roughly 155-180pt with its symbol, and a 40mm watch
+is 162pt wide bezel to bezel, so it was truncating at one digit as well: the
+entry had the variable wrong, and the digit count was never what decided it.
+It says `"12 breaks today"` now, which clears the small watches with room and
+is what the rectangular and corner families already said. The glance the entry
+asked for was not available either — `DEVELOPMENT.md` → "Looking at the views"
+has why the preview canvas is as far out of reach from a session as the watch
+face picker is.
+
+Accessibility is not on this list either, and that is a decision rather than an
+omission. The main journey did go through a VoiceOver pass (2026-11-27): the
+cigarette is one button that says which cigarette it is, whether it is lit and
+how long is left, both score views read "Today, 3 breaks" rather than three
+loose scraps, and the watch score was heard on an Ultra 3 on 2026-11-29. What
+was still open — adjustable actions on the hue controls, grouping each stranger
+in the courtyard, nine tap targets without a button trait, and a Dynamic Type
+pass — came off the list on 2026-11-29 by the owner's decision. Rolling a
+cigarette by eye is a visual design tool, and it is accepted that it does not
+carry to somebody who cannot see it. Don't re-open it as a finding.
+
 | # | Issue | Needs |
 |---|---|---|
-| 1 | The inline label at two digits | a glance |
-| 2 | Phone edits reach the complication late | nothing |
-| 3 | `breaks` can only grow | nothing |
-| 4 | One warning on CI, not ours | nothing |
-| 5 | Watch sync between simulators | a check |
-| 6 | Firestore rules untested | a test suite |
-| 7 | Nothing explains the courtyard | an onboarding pass |
-| 8 | The colour designer is still silent | a second pass |
-| 9 | App Check is not enforced | a console switch |
-
----
-
-## Worth a glance
-
-### 1. The inline label has never been seen at two digits
-
-All four families were looked at on an Apple Watch Ultra 3 through a live
-break on 2026-11-27, which closes the old entry here: `accessoryInline` and
-`accessoryCorner` lay out correctly, nothing clipped, and the corner gauge
-curves where it should.
-
-What that glance could not cover is the one string that needs two digits.
-`"12 non-smoking breaks"` plus an icon is the longest thing the extension asks
-a family to hold, and `accessoryInline` is one short line that gets narrower
-the smaller the watch. The wrist it was looked at on had a single-digit count,
-which proves nothing about the long one, and nobody is going to smoke ten
-cigarettes to find out. `BreakEntry.placeholderCrowded` is in every `#Preview`
-for exactly this; an Xcode preview on the smallest watch settles it in a
-minute. It has deliberately not been shortened — shortening it now would
-answer a guess.
-
-The same glance also killed the drawn cigarette, which read as a progress bar
-on a face: `docs/ARCHITECTURE.md` → "Why not a drawn cigarette" has that.
+| 1 | Phone edits reach the complication late | nothing |
+| 2 | `breaks` can only grow | nothing |
+| 3 | One warning on CI, not ours | nothing |
+| 4 | Watch sync between simulators | a check |
+| 5 | Firestore rules untested | a test suite |
+| 6 | App Check is not enforced | a console switch |
+| 7 | No way back to the introduction | a decision, then a line |
 
 ---
 
 ## Design limits — nothing to do
 
-### 2. Phone edits reach the complication late
+### 1. Phone edits reach the complication late
 
 Application context reaches the watch when the watch app next runs. A phone-side
 `transferCurrentComplicationUserInfo` would push sooner, if that ever matters.
 
-### 3. `breaks` can only grow
+### 2. `breaks` can only grow
 
 Merging two devices is a union, so a break can never be removed. Fine while
 nothing deletes breaks. A future reset feature needs a tombstone or a reset epoch.
 
-### 4. One warning on CI, and it is not ours
+### 3. One warning on CI, and it is not ours
 
 "Metadata extraction skipped. No AppIntents.framework dependency found." Not the
 project's code — Xcode's AppIntents metadata step, which the app does not use.
@@ -78,12 +80,12 @@ without warnings of its own is now true rather than nearly true.
 
 ## Not checked yet
 
-### 5. Watch sync between simulators
+### 4. Watch sync between simulators
 
 `DEVELOPMENT.md` says `isReachable` can stay false on a paired, connected
 simulator pair. Application context may still get through. Nobody has checked.
 
-### 6. Firestore rules have no automated tests
+### 5. Firestore rules have no automated tests
 
 See `DEVELOPMENT.md` → "Rules tests (not set up)".
 
@@ -91,59 +93,12 @@ See `DEVELOPMENT.md` → "Rules tests (not set up)".
 
 ## Before other people have it
 
-Three things found by reading the project through on 2026-11-27 with the
-question "could this go to testers tomorrow". None of them is a bug.
+Two. The first came out of reading the project through on 2026-11-27 with the
+question "could this go to testers tomorrow", and is not a bug. The second came
+out of tapping through the introduction on 2026-11-30: a way back to it that
+three documents described and nobody had written.
 
-### 7. Nothing explains the courtyard
-
-There is no onboarding, no first-run anything. The courtyard — asking the
-whole yard for a light rather than a person, waiting for company, what the
-anonymity actually guarantees — is the most distinctive thing the app does
-and the least self-evident. Handed to a tester cold, it produces feedback
-about confusion instead of feedback about the idea.
-
-### 8. The colour designer is still silent
-
-The main journey has been through a VoiceOver pass (2026-11-27): the
-cigarette is one button that says which cigarette it is, whether it is lit
-and how long is left; both score views read "Today, 3 breaks" rather than
-three loose scraps; the share control, the "got a light?" target and the
-strangers in the courtyard all say what they are.
-
-The watch score was heard with VoiceOver on an Ultra 3 on 2026-11-29 and
-reads as one figure rather than three scraps. **The iPhone side has not been
-heard by anybody** — the cigarette's own label, the menu icons, the share
-control and the courtyard are all written but unverified, and nothing on
-this machine can inspect them (`DEVELOPMENT.md` → "Looking at the views").
-Twenty seconds with VoiceOver on a phone settles it.
-
-What is left, in the order it matters:
-
-**`HueSelectorView` and `HueSliderView`.** Custom drag controls with no
-text, no traits and no `accessibilityAdjustableAction`, so the cigarette
-designer cannot be operated without sight at all. This is the real remaining
-hole, and it is the one that needs thought rather than labels: a hue wheel
-driven by a drag has to become something that can be nudged up and down.
-
-**`CourtyardView` and `BesideYouView`.** Each stranger's cigarette now says
-"Somebody smoking", but it is a separate element from the name beside it, so
-the two are read apart. They want grouping, which means deciding what one
-person in the courtyard *is* to VoiceOver.
-
-**Twelve tap targets still have no button trait.** `grep -rn onTapGesture`
-finds them: three in `CourtyardView`, four in `SettingsDesignView`, two in
-`ReminderView`, one each in `InfoView`, `SavingsView` and the watch's
-`MenuView`. Three of those — the `returnAction()` taps in `ReminderView` and
-`SavingsView` — only dismiss the keyboard and may well be right to stay
-silent; the other nine are controls reading as plain text. The
-`SettingsDesignView` ones overlap with the hue controls above and are best
-done in the same sitting.
-
-**Dynamic Type and contrast have not been looked at** at all. The pass was
-about whether VoiceOver has anything to say, not about whether the text
-survives being made larger.
-
-### 9. App Check is not enforced
+### 6. App Check is not enforced
 
 The client half is done: App Attest on device, the debug provider on a
 simulator, installed before `FirebaseApp.configure()`. **It changes nothing
@@ -166,6 +121,37 @@ that bounded — durations capped, impersonation blocked by a per-break
 `ownerHash`, races settled server side, litter collectable by anyone — so
 the worst case is junk documents and the bill for them rather than anything
 lost.
+
+### 7. There is no way back to the introduction
+
+Three places said the info panel could put the four cards up again: the commit
+that added them, the paragraph at the top of this file, and pull request #14.
+No such line was ever written. `introducing` is set true in exactly one place,
+`ContentView`'s `.onAppear`, behind `introductionSeen == false`, and
+`IntroductionView(` is constructed only there, in its own preview, and in the
+render test. There is no second path.
+
+So somebody who taps "skip" on the first card never sees it again — which is
+precisely what the argument for putting a line in the info panel said must not
+happen, since skipping whatever appears before you have touched an app is what
+most people do. The argument was right, and was written down as though it had
+been acted on.
+
+**Found by tapping through it on 2026-11-30**, on an iPhone 18 Pro simulator,
+the first time anybody had used the cards rather than photographed them.
+Everything else about them works: all four advance on a tap anywhere, the
+headings hold their line between a long card and a short one, "skip" leaves at
+once, the last card says "light one up" and lands on the cigarette, and
+`courtyard.introductionSeen` survives a relaunch after a skip.
+
+Fixing it is a line in the info panel and an `introducing = true`. It is listed
+here rather than done because shipping 1.3 without it is a decision somebody
+can reasonably make: everybody is shown the introduction once, and the info
+panel explains the courtyard in prose a little further down.
+
+The commit message is left standing. History is not rewritten here, and a
+commit that describes an intention accurately is not improved by being edited
+to describe the outcome.
 
 ### One small one that is not worth an entry
 
