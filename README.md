@@ -4,7 +4,8 @@ An iPhone + Apple Watch app for taking a 5-minute "smoke break" **without the ci
 
 - **Platforms:** iOS 17+ and watchOS 10+ (independent watch app with WidgetKit complications)
 - **UI:** SwiftUI. **Dependencies:** Firebase (Auth, Core, Firestore) via SPM, iOS target only
-- **Version:** 1.3 (iOS, watch and complication)
+- **Version:** 2.0 (iOS, watch and complication). 1.3 is what is on the App
+  Store, released 2024-11-16; everything since is unreleased.
 - **Bundle IDs:** `com.lmunck.NSSB`, `com.lmunck.NSSB.watchkitapp`, `com.lmunck.NSSB.watchkitapp.complications`
 - **App Group:** `group.com.lmunck.NSSB` (watch app ⇄ complication)
 
