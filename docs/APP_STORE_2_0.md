@@ -1,8 +1,9 @@
 # App Store listing for 2.0
 
-A proposal, written 2026-12-02, the day build `2.0 (1)` was uploaded. Nothing
-here has been submitted or saved to App Store Connect — every line is a draft to
-accept, edit or throw out. Requirements below were read from Apple's own pages
+Written 2026-12-02, the day build `2.0 (1)` was uploaded, as a proposal.
+**The copy was accepted and written to the 2.0 version record on 2026-12-03**;
+the assets were not, and are still 1.3's. See "What is on the record now".
+Nothing has been submitted for review. Requirements below were read from Apple's own pages
 on the day ([asset best practices](https://developer.apple.com/app-store/asset-best-practices/),
 [screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications),
 [app preview specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications))
@@ -27,12 +28,41 @@ the product page for 1.3:
 
 None of them contain the courtyard, the complication, the reminders or the
 introduction, because none of those existed when they were made. The "What's
-New" field still reads *"Small bug fixes. Primarily that it didn't properly save
-and load data when both Watch and iPhone apps were open at the same time."*
+New" field read *"Small bug fixes. Primarily that it didn't properly save and
+load data when both Watch and iPhone apps were open at the same time."*
 
 That is a **guideline 2.3 (Accurate Metadata)** problem, not a polish problem.
 Shipping 2.0 with 1.3's screenshots means the product page does not depict the
 app being submitted.
+
+The copy half of that is fixed. **The assets are not**, and they are the half
+that cannot be fixed from here: every table row above is still showing November
+2024.
+
+## What is on the record now
+
+Written to the 2.0 record on 2026-12-03 and read back from the server, not
+taken from the uploader's reply:
+
+| Field | Where it lives | State |
+|---|---|---|
+| Subtitle | `appInfoLocalizations/b5e6ba6e` (the editable `appInfo`) | **Written** — `A break without the cigarette` |
+| Keywords | `appStoreVersionLocalizations/01744dab` | **Written** — 94 characters |
+| Promotional text | same | **Written** — 143 characters, was empty |
+| Description | same | **Written** — 6 paragraphs, 1068 characters |
+| What's New | same | **Written** — 638 characters |
+| Screenshots, 6 sets | same | **Still 1.3's** |
+| App previews, 3 sets | same | **Still 1.3's** |
+| Build `2.0 (1)` | the version record | **Not attached** — the build is `VALID` and waiting |
+
+Two things learned in the writing. **App Store Connect renders these fields as
+plain text**, so the `**bold**` lead-ins drafted below were stripped rather than
+submitted — asterisks would have shown as asterisks. And the subtitle lives on
+the `appInfo`, not on the version, so it is shared by every version and the
+editable copy is the one in `PREPARE_FOR_SUBMISSION`; the `READY_FOR_SALE` one
+still carries 1.3's.
+
+Nothing here changed what is on sale. 1.3 is untouched.
 
 ## What Apple requires
 
@@ -62,12 +92,17 @@ audience** regardless of the app's own rating.
 
 ### Subtitle — 30 characters
 
-Current: `Smarter cigarette quitter`. It describes a quitting aid; the app is a
+Was `Smarter cigarette quitter`. It described a quitting aid; the app is a
 break you take instead. Three drafts, all within the limit:
 
 1. `Take the break, skip the smoke` (30)
-2. `A break without the cigarette` (29)
+2. **`A break without the cigarette` (29) — chosen and written**
 3. `Five minutes out, no cigarette` (30)
+
+Two won it. It reads as what the app is rather than what it is against, and it
+puts `cigarette` back into the search index — 1.3's keywords carried that word
+and the keyword draft below drops it, so without the subtitle it would have
+gone missing. One repeats `smoke`, which the app's own name already indexes.
 
 ### Keywords — 100 characters
 
@@ -83,8 +118,8 @@ quit,nicotine,cravings,vape,tobacco,habit,tracker,timer,streak,mindful,pause,out
 
 ### Promotional text — 170 characters, editable without a new version
 
-Currently empty, which wastes the one field that can be changed any time without
-shipping a build. Draft (143):
+Was empty, which wasted the one field that can be changed any time without
+shipping a build. Written (143):
 
 > New in 2.0: the courtyard. See who else is out on a break right now, ask for a
 > light, or wait for company — anonymously, no accounts, no names.
@@ -161,6 +196,9 @@ the cigarette lit as "Olive Terrace". They are marked `RAW` because they are not
 submittable yet — see below.
 
 ### Three things to fix before any capture is submittable
+
+None of this is affected by the copy having been written: the assets on the
+record are untouched, and replacing them still needs these three fixed first.
 
 1. **The status bar.** `xcrun simctl status_bar <udid> override --time "09:41"
    --batteryState charged --batteryLevel 100 --wifiMode active --wifiBars 3
