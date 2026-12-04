@@ -348,9 +348,16 @@ npm test
 That boots the Firestore emulator, runs 108 cases against the rules as
 written, and shuts the emulator down again. It takes about twenty seconds, and
 the whole of it lives in `firebase/` — nothing in the Xcode project knows the
-folder is a Node project. It needs Node, a JVM (the emulator is a Java
-program) and the Firebase CLI on `PATH`: `brew install firebase-cli`, or
-`npm install --global firebase-tools`.
+folder is a Node project.
+
+It needs **Node 20 or newer** (`engines` in `firebase/package.json` says so;
+this workstation runs 26 and CI runs 24, and the suite is meant to pass on
+both — see the note on the runner below, which is the one place that bit),
+**a JVM** because the emulator is a Java program, and the **Firebase CLI** on
+`PATH`: `brew install firebase-cli`, or `npm install --global firebase-tools`.
+The CLI is deliberately not a devDependency — it is a 250 MB command-line tool
+with native install scripts, and vendoring it doubled `node_modules` for
+nothing.
 
 **It cannot touch the live project.** The suite runs under project ids that
 begin with `demo-`, and a `demo-` project is one the Firebase SDKs refuse to
