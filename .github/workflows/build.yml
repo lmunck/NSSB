@@ -4,6 +4,10 @@
 #
 # The live Firestore checks (LiveSynchronyTests) stay skipped: they only run when
 # TEST_RUNNER_NSSB_LIVE=1 is set, which this workflow never does.
+#
+# The `rules` job is the one exception to "runs on macOS": the Firestore rules
+# tests need Node and a JVM, not Xcode, so they run on Linux where a minute of
+# runner time costs a tenth of what it costs on macOS.
 name: Build
 
 on:
@@ -112,3 +116,40 @@ jobs:
         with:
           name: test-log
           path: test.log
+
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    name: Firestore rules
+    defaults:
+      run:
+        working-directory: firebase
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: firebase/package-lock.json
+
+      # The Firestore emulator is a Java program, whatever the tests are
+      # written in.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install
+        run: npm ci
+
+      # Not a devDependency: it is a CLI, it is 250 MB, and it carries native
+      # install scripts. DEVELOPMENT.md says the same thing for a workstation.
+      - name: Install the Firebase CLI
+        run: npm install --global firebase-tools@15
+
+      # Boots the emulator, runs the suite, shuts it down. The project id is
+      # demo-nssb, and a demo- project is one the Firebase SDKs refuse to talk
+      # to over the network, so this cannot reach nssb-13bb9 even by mistake.
+      - name: Rules tests
+        run: npm test

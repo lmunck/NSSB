@@ -391,27 +391,98 @@ See `firebase/README.md`. Short version: the app runs without any of it, on a
 simulated presence service, until a `GoogleService-Info.plist` and the Firebase
 package are both present.
 
-### Rules tests (not set up)
+### Rules tests
 
-`firebase/firestore.rules` is load-bearing and currently has no automated
-tests. The standard approach is `@firebase/rules-unit-testing` against the
-Firestore emulator.
+`firebase/firestore.rules` is load-bearing, and it has a test suite:
 
-This used to say the emulator was blocked because the machine had no Java
-runtime. That is no longer true — it has Temurin 27, firebase-tools and Node
-— so the blocker now is only that nobody has written the tests. The emulator
-would also be the honest place to check two clients against each other, which
-is the other half of the courtyard that one device cannot reach.
+```
+cd firebase
+npm install
+npm test
+```
 
-Until then, a rules change is verified against the live project instead, which
-is less convenient but not much weaker: sign in anonymously two or three times
-over the Identity Toolkit REST API, write scratch documents with the Firestore
-REST API using those tokens, check that each write is allowed or refused as the
-rule says, and delete them again. The `asks` rules were checked this way — a
-hash that is not yours, an ask born answered, a twenty-second ask, answering
-your own ask, a second person answering one that is already answered, and
-deleting somebody else's fresh ask are all refused; the first answer and the
-owner's own delete are allowed.
+That boots the Firestore emulator, runs 108 cases against the rules as
+written, and shuts the emulator down again. It takes about twenty seconds, and
+the whole of it lives in `firebase/` — nothing in the Xcode project knows the
+folder is a Node project.
+
+It needs **Node 20 or newer** (`engines` in `firebase/package.json` says so;
+this workstation runs 26 and CI runs 24, and the suite is meant to pass on
+both — see the note on the runner below, which is the one place that bit),
+**a JVM** because the emulator is a Java program, and the **Firebase CLI** on
+`PATH`: `brew install firebase-cli`, or `npm install --global firebase-tools`.
+The CLI is deliberately not a devDependency — it is a 250 MB command-line tool
+with native install scripts, and vendoring it doubled `node_modules` for
+nothing.
+
+**It cannot touch the live project.** The suite runs under project ids that
+begin with `demo-`, and a `demo-` project is one the Firebase SDKs refuse to
+talk to over the network — there is no credential to leave out and no host to
+get wrong. `firebase emulators:exec` is passed `--project demo-nssb` for the
+same reason, so the CLI never reads `nssb-13bb9` out of `.firebaserc` either.
+
+One file per collection — `tests/presence.test.mjs`, `asks.test.mjs`,
+`waits.test.mjs`, and `nothing-else.test.mjs` for the catch-all. Each opens
+its own project id (`tests/courtyard.mjs`), so the files can run in parallel
+without one file's `clearFirestore()` emptying another's collection. The runner
+is `node --test`; there is no test framework to learn and no config file.
+
+The emulator is also the only honest place to put two clients against each
+other — the other half of the courtyard that one device cannot reach. That is
+what the races here are: two signed-in uids reaching for the same ask or the
+same free chair, with the server deciding, which is not something a single
+device or a `-NSSBCrowd` courtyard full of invented strangers can show you.
+
+That command takes no path on purpose. `node --test tests/` works on Node 26
+and on Node 24 means "run the file `tests`", which fails with *Cannot find
+module* and reports one failing test called `tests` — which is how it was
+first found, on CI rather than here. With no argument the runner searches the
+working directory for the default patterns (`*.test.mjs` among them, and
+`node_modules` excluded), which it has done since Node 18. Leave it bare.
+
+What is asserted, for all three collections: an owner hash that is not yours
+and one rolled for a different document, a document born already claimed or
+paired, the wrong lifetime (and the exact second at the edge of each window),
+backdating, scheduling into the future, a nameless cigarette and a name over
+thirty-two characters, answering your own ask or keeping yourself company, a
+second person answering one that is already answered, un-answering it,
+answering while quietly editing the ask itself, a `litAt` in the past or the
+future, deleting somebody else's fresh document, and deleting one that only
+just expired. Each refusal sits next to the case it must not refuse: the first
+answer, the first person into the free chair, the owner's own delete, the
+sweep of an hour-old document, and the republish of a break the app was killed
+during.
+
+Two things the suite found that are worth knowing before you read it:
+
+- **The presence update rule is not "no updates at all."** It permits the
+  owner to republish the same break — same times, same name, same hash — which
+  is what happens when the app is killed mid-cigarette and comes back.
+  Extending a break, renaming one, and anybody else's edit are all refused.
+- **An ask may be created already expired.** Unlike `presence`, which requires
+  `endsAt > request.time`, the `asks` create rule pins the *length* of an ask
+  and how far ahead it may be dated but never says it must still be running.
+  Harmless — every reader filters on `expiresAt`, and it becomes sweepable
+  litter five minutes later — so the rule was left alone. The case is asserted
+  as it behaves, with a comment, so that adding `expiresAt > request.time` one
+  day fails a test that says what changed.
+
+When a test fails and you need the clause that said no, `RULES_TEST_VERBOSE=1
+npm test` puts the SDK's `PERMISSION_DENIED` back on the console with the rule
+line numbers in it. It is off by default because every refusal the suite
+asserts logs one, and a hundred of them bury the report.
+
+CI runs this: the `rules` job in `.github/workflows/build.yml`, on
+`ubuntu-latest` rather than macOS, because it needs Node and a JVM and not
+Xcode — a tenth of the runner cost of the Swift jobs.
+
+What the emulator still does not cover is the app's own writes: real anonymous
+sign-in, and whether `FirestorePresenceService` sends what these tests think it
+sends. For that, a change is still worth one pass against the live project —
+sign in anonymously two or three times over the Identity Toolkit REST API,
+write scratch documents with the Firestore REST API using those tokens, check
+each one is allowed or refused as the rule says, and delete them again. That
+is how the `asks` rules were first checked, before this suite existed.
 
 **Do not conclude a write worked because the app looked happy.** `setData(from:)`
 only throws if *encoding* fails: a rejected write still goes to the local cache,

@@ -1,0 +1,3 @@
+# The rules tests are a Node project that lives only in this folder; nothing
+# on the Swift side needs it. See DEVELOPMENT.md -> "Rules tests".
+node_modules/
