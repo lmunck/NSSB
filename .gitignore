@@ -27,3 +27,12 @@ firebase/*-debug.log
 # Note: Xcode put the file reference in the project's ROOT group, so the live
 # copy is ./GoogleService-Info.plist, not NSSB/GoogleService-Info.plist. If
 # you ever move it into the NSSB folder, move the Xcode reference with it.
+
+# App Store capture scratch
+#
+# appstore-assets/ is where screenshots are captured before they are good
+# enough to upload. They are large PNGs, they are regenerated whenever the
+# UI changes, and a capture that is not submittable is worth nothing later -
+# docs/APP_STORE_2_0.md records the sizes and the shot list instead, which is
+# the part worth keeping. Submitted assets live in App Store Connect.
+appstore-assets/
