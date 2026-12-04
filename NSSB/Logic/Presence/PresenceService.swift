@@ -168,6 +168,45 @@ enum PresenceError: LocalizedError {
 
 // MARK: - Development stand-in
 
+// MARK: - Looking at a courtyard you cannot stand in
+
+#if DEBUG
+/// `-NSSBCrowd <n>` in the scheme's Run arguments: run the app against an
+/// invented courtyard of n strangers.
+///
+/// The courtyard has two caps - twenty documents queried, fourteen drawn -
+/// and neither can be reached with one device and one real project without
+/// writing fake documents into the live collection, where nothing sweeps
+/// them: there is no TTL policy on this project, and `sweepStale` only
+/// clears what is already past the echo window. So the crowd is invented on
+/// the device instead, and nothing is sent anywhere.
+///
+/// Note that the stand-in still honours the query cap it is given, so asking
+/// for forty puts twenty on screen and draws fourteen of those. That is the
+/// real behaviour rather than a limitation of this argument - going past the
+/// query cap is `RenderTests`' job, which has no service under it at all.
+///
+/// Debug builds only. Nothing in `SimulatedPresenceService` should ever
+/// stand in for a person in a shipped build, and a launch argument is not
+/// something a shipped build is given.
+enum DebugCrowd {
+
+    static let argument = "NSSBCrowd"
+
+    /// nil when the argument was not passed.
+    ///
+    /// Zero is a real answer and means an empty courtyard - one of the three
+    /// states worth looking at - so this cannot be an `Int` that defaults to
+    /// zero when nobody asked.
+    static var requested: Int? {
+
+        guard UserDefaults.standard.object(forKey: argument) != nil else { return nil }
+
+        return min(max(UserDefaults.standard.integer(forKey: argument), 0), 40)
+    }
+}
+#endif
+
 /// Development scaffolding, not a product decision.
 ///
 /// This exists so the courtyard can be built and looked at before there is a
@@ -176,6 +215,17 @@ enum PresenceError: LocalizedError {
 /// should ever end up standing in for a person in a shipped build, which is
 /// why it is only selected when no Firebase project is configured at all.
 final class SimulatedPresenceService: PresenceService {
+    
+    /// How many breaks to invent.
+    ///
+    /// Four by default, which is what this stand-in has always put out there.
+    /// The only thing that passes anything else is `-NSSBCrowd` in a debug
+    /// build, because a full courtyard cannot otherwise be looked at.
+    private let crowd: Int
+    
+    init(crowd: Int = 4) {
+        self.crowd = max(0, crowd)
+    }
     
     private var published: [String: BreakPresence] = [:]
     private var timer: Timer?
@@ -435,17 +485,47 @@ final class SimulatedPresenceService: PresenceService {
         onChange?(Array(others))
     }
     
-    /// A handful of invented breaks on a rolling schedule, purely so there is
-    /// something on screen during development.
+    /// Invented breaks, spread across the burn so the courtyard reads as a
+    /// room rather than a row: somebody who just lit up, somebody down to the
+    /// filter, and the rest in between.
+    ///
+    /// Every one of them has to still be *live*, or asking for twenty hands
+    /// you four and a puzzle. The fixed seventy-second stagger this used to
+    /// have stopped doing that past the fifth - five times seventy is longer
+    /// than a cigarette lasts, so the sixth was born already out - which did
+    /// not matter while the only caller wanted four.
     private lazy var sample: [BreakPresence] = {
         
         let now = Date.now
         
-        return (0..<4).map { index in
+        // The oldest is nine tenths of the way through, so nobody is so close
+        // to the filter that they go out while being looked at.
+        let span = Date.breakLength * 0.9
+        let step = crowd > 1 ? span / Double(crowd - 1) : 0
+        
+        let countries = ["PT", "JP", "BR", "IE", "DK", "MX", "IN", "ZA"]
+        let offsets = [3600, 32400, -10800, 0, 3600, -21600, 19800, 7200]
+        
+        var taken = Set<String>()
+        
+        return (0..<crowd).map { index in
             
-            let startedAt = now.addingTimeInterval(-Double(index) * 70 - 20)
+            let startedAt = now.addingTimeInterval(-(Double(index) * step) - 10)
+            
             var design = getRandom()
-            design.title = randomCigaretteName()
+            
+            // Where somebody stands is derived from their name, so two
+            // strangers who rolled the same name stand in exactly the same
+            // spot. With four that never came up; with twenty it does, and it
+            // reads as one cigarette drawn wrong rather than two people.
+            var title = randomCigaretteName()
+            var rolls = 0
+            while taken.contains(title) && rolls < 20 {
+                title = randomCigaretteName()
+                rolls += 1
+            }
+            taken.insert(title)
+            design.title = title
             
             let id = "simulated-\(index)"
             
@@ -455,8 +535,8 @@ final class SimulatedPresenceService: PresenceService {
                 startedAt: startedAt,
                 endsAt: startedAt.addingTimeInterval(Date.breakLength),
                 name: design.title,
-                country: ["PT", "JP", "BR", "IE"][index],
-                tzOffset: [3600, 32400, -10800, 0][index],
+                country: countries[index % countries.count],
+                tzOffset: offsets[index % offsets.count],
                 design: design
             )
         }

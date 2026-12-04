@@ -139,6 +139,17 @@ final class PresenceRepository: ObservableObject {
     /// this says which one is missing rather than failing over silently.
     private static func defaultService() -> PresenceService {
         
+        #if DEBUG
+        // Asked for a crowd, so nothing else matters: an invented courtyard
+        // is the whole point of the argument, and having to unpick a
+        // configured project to get one would make it useless. See
+        // DebugCrowd, and DEVELOPMENT.md for what it is for.
+        if let crowd = DebugCrowd.requested {
+            Log.presence.debug("Presence - -NSSBCrowd \(crowd): a simulated courtyard of \(crowd), nothing is sent anywhere")
+            return SimulatedPresenceService(crowd: crowd)
+        }
+        #endif
+        
         let hasPlist = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil
         
         #if canImport(FirebaseFirestore)

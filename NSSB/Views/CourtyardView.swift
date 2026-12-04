@@ -165,15 +165,14 @@ struct CourtyardView: View {
     ///
     /// There is no number on screen any more saying how many people are out
     /// here - the cigarettes are the number, and a count was telling you in
-    /// words what you could already see. Which means this view is now the
-    /// only thing standing between a busy night and a wall of cigarettes, so
-    /// it keeps the nearest handful and lets the rest be dark.
+    /// words what you could already see. Which means this is now the only
+    /// thing standing between a busy night and a wall of cigarettes.
+    ///
+    /// The decision itself lives on `Courtyard` so that it can be checked
+    /// without rendering anything, and checked against the thing the view
+    /// actually calls rather than a second copy of it.
     private var crowd: [BreakPresence] {
-        guard others.count > Courtyard.crowd else { return others }
-        return others
-            .sorted { Courtyard.position(for: $0.name).depth > Courtyard.position(for: $1.name).depth }
-            .prefix(Courtyard.crowd)
-            .map { $0 }
+        Courtyard.nearest(of: others)
     }
 }
 
@@ -306,7 +305,46 @@ enum Courtyard {
     static let space = "courtyard"
     
     /// How many lit strangers to draw at once.
+    ///
+    /// Not a function of the screen. A phone and a Pro Max draw the same
+    /// fourteen at the same fourteen proportional spots, because the
+    /// positions are fractions of whatever they are given - a bigger screen
+    /// is a bigger courtyard with the same number of people in it, which is
+    /// what you want when the alternative is a wall of cigarettes on the one
+    /// device that has room for it.
     static let crowd = 14
+    
+    /// The nearest `crowd` of them, and the rest left dark.
+    ///
+    /// Nearest rather than newest: depth is what the size on screen is drawn
+    /// from, so the ones dropped are the ones that were smallest and dimmest
+    /// anyway. Anything up to the cap comes back untouched and in the order
+    /// it arrived, because a snapshot must not rearrange a courtyard
+    /// somebody is looking at.
+    ///
+    /// The name is the tie-break, and it is not decoration. Depth is sixteen
+    /// bits of a hash - 65,536 values - and the vocabulary makes 153,720
+    /// names, so two strangers standing at exactly the same depth is not a
+    /// curiosity but a certainty at some point; among twenty people it is
+    /// roughly a one in three hundred night. Sorting on depth alone leaves
+    /// those two in whatever order the snapshot happened to arrive in, and
+    /// at the cap that decides which of them is on screen - so the courtyard
+    /// would quietly swap one stranger for another between two snapshots
+    /// that contained the same people. The name is stable and theirs, so it
+    /// settles it the same way every time.
+    static func nearest(of others: [BreakPresence]) -> [BreakPresence] {
+        
+        guard others.count > crowd else { return others }
+        
+        return others
+            .sorted {
+                let near = position(for: $0.name).depth
+                let far = position(for: $1.name).depth
+                return near == far ? $0.name < $1.name : near > far
+            }
+            .prefix(crowd)
+            .map { $0 }
+    }
     
     static func position(for id: String) -> (x: Double, y: Double, depth: Double) {
         
