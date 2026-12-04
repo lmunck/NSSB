@@ -57,9 +57,16 @@ that must not be left to the client:
 
 - you may only publish as yourself
 - a break cannot last longer than six minutes, be backdated, or be scheduled
-- a published break is immutable — no update rule exists at all, so a name
-  cannot be swapped mid-break
-- `stats/` is written by a scheduled function and never by a client
+- a published break is immutable except for the owner republishing the same
+  break, so a name cannot be swapped and a break cannot be extended mid-break
+- an ask and a wait each permit exactly one `claimed` / `paired` transition,
+  so the race between two people answering is settled by the server
+- every other path is denied, `stats/` included — the scheduled function that
+  was going to write one was never needed, and never written
+
+Do not change these by hand and hope. There is a test suite: `npm test` in
+this folder boots the Firestore emulator and checks every rule above, allowed
+cases and refused ones alike. See DEVELOPMENT.md → "Rules tests".
 
 ## 5. Document cleanup (no TTL)
 
