@@ -54,14 +54,25 @@ struct NSSBApp: App {
                 .onChange(of: scenePhase) { _, newPhase in
                     if newPhase == .active {
                         model.load()
-                        
+
                         // One read, on coming back to the app - which is when
-                        // the number is actually being looked at.
+                        // the number is actually being looked at. It covers
+                        // the moment before the first snapshot lands.
                         Task { await presence.refreshCount() }
+
+                        // Whoever is out there, from the moment you are
+                        // looking - not from the moment you light up. Safe to
+                        // call every time: it attaches once, and does nothing
+                        // at all until the sign-in in the task below has
+                        // given it a uid.
+                        Task { await presence.enterCourtyard() }
                     } else if newPhase == .inactive {
                         model.save()
                     } else if newPhase == .background {
                         model.save()
+
+                        // Nobody is looking, so stop paying to watch.
+                        presence.leaveCourtyard()
                     }
                 }
             

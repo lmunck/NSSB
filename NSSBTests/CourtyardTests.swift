@@ -8,6 +8,7 @@
 // courtyard rearrange itself while someone is looking at it.
 
 import XCTest
+import SwiftUI
 @testable import NSSB
 
 final class CourtyardTests: XCTestCase {
@@ -138,30 +139,99 @@ final class CourtyardTests: XCTestCase {
     
     // The one thing about the courtyard that cannot be seen with one device
     // and one real project: what happens when the place fills up. Checked
-    // here against `Courtyard.nearest`, which is the function the view calls,
+    // here against `Courtyard.nearest`, which is the function the views call,
     // and photographed by `RenderTests.testRenderTheCourtyard`.
+    //
+    // Every one of these takes a screen size now. The cap used to be a flat
+    // fourteen; it scales, because the same courtyard is drawn on a wrist.
+    
+    /// The screens the courtyard actually gets drawn on.
+    private let phone = CGSize(width: 393, height: 852)      // iPhone 15 Pro
+    private let smallPhone = CGSize(width: 375, height: 667)  // SE
+    private let bigPhone = CGSize(width: 430, height: 932)    // Pro Max
+    private let watch = CGSize(width: 176, height: 215)       // 45mm
+    private let smallWatch = CGSize(width: 162, height: 197)  // 40mm
     
     func testAnEmptyCourtyardDrawsNobody() {
-        XCTAssertTrue(Courtyard.nearest(of: []).isEmpty)
+        let nobody = [BreakPresence]()
+        XCTAssertTrue(Courtyard.nearest(of: nobody, in: phone).isEmpty)
+        XCTAssertTrue(Courtyard.nearest(of: nobody, in: watch).isEmpty,
+                      "an empty courtyard is an empty courtyard on any screen")
     }
     
     func testAQuietCourtyardIsDrawnWholeAndInOrder() {
         
-        let few = strangers(9)
-        let drawn = Courtyard.nearest(of: few)
+        let few = strangers(4)
+        let drawn = Courtyard.nearest(of: few, in: phone)
         
-        XCTAssertEqual(drawn.count, 9, "nobody should be dropped below the cap")
+        XCTAssertEqual(drawn.count, 4, "nobody should be dropped below the cap")
         XCTAssertEqual(drawn.map(\.name), few.map(\.name),
                        "a snapshot must not rearrange a courtyard somebody is looking at")
     }
     
-    func testTheCourtyardIsFullAtFourteen() {
+    /// The phone's cap is still fourteen, which is not a coincidence: the
+    /// divisor was tuned to land there, so that every picture already taken
+    /// of a phone courtyard stays honest.
+    func testAPhoneCourtyardIsStillFullAtFourteen() {
         
-        XCTAssertEqual(Courtyard.nearest(of: strangers(14)).count, 14)
-        XCTAssertEqual(Courtyard.nearest(of: strangers(15)).count, Courtyard.crowd)
-        XCTAssertEqual(Courtyard.nearest(of: strangers(20)).count, Courtyard.crowd,
+        XCTAssertEqual(Courtyard.crowd(in: phone), 14)
+        
+        XCTAssertEqual(Courtyard.nearest(of: strangers(14), in: phone).count, 14)
+        XCTAssertEqual(Courtyard.nearest(of: strangers(15), in: phone).count, 14)
+        XCTAssertEqual(Courtyard.nearest(of: strangers(20), in: phone).count, 14,
                        "twenty is what the query asks for, so this is the real ceiling")
-        XCTAssertEqual(Courtyard.nearest(of: strangers(40)).count, Courtyard.crowd)
+        XCTAssertEqual(Courtyard.nearest(of: strangers(40), in: phone).count, 14)
+    }
+    
+    /// A bigger courtyard holds more people, and a wrist holds a handful.
+    ///
+    /// Ordered rather than exact, apart from the phone above: the numbers
+    /// themselves are a tuning decision and will move, but a watch showing
+    /// more dots than a Pro Max would mean the formula had been wired up
+    /// backwards.
+    func testTheCapScalesWithTheScreen() {
+        
+        XCTAssertLessThan(Courtyard.crowd(in: smallWatch), Courtyard.crowd(in: watch))
+        XCTAssertLessThan(Courtyard.crowd(in: watch), Courtyard.crowd(in: smallPhone))
+        XCTAssertLessThan(Courtyard.crowd(in: smallPhone), Courtyard.crowd(in: phone))
+        XCTAssertLessThan(Courtyard.crowd(in: phone), Courtyard.crowd(in: bigPhone))
+        
+        // A watch is a courtyard with a few people in it, not a texture.
+        XCTAssertGreaterThanOrEqual(Courtyard.crowd(in: watch), 4)
+        XCTAssertLessThanOrEqual(Courtyard.crowd(in: watch), 8)
+    }
+    
+    /// Drawing more people than were ever fetched is a promise the query
+    /// cannot keep, so the cap is bounded by the fetch limit however big the
+    /// screen gets - including the sizes SwiftUI hands a view before it has
+    /// been laid out.
+    func testTheCapStaysInsideWhatWasFetched() {
+        
+        for size in [phone, watch, CGSize(width: 2000, height: 3000), CGSize(width: 100_000, height: 100_000)] {
+            XCTAssertLessThanOrEqual(Courtyard.crowd(in: size), Courtyard.fetchLimit,
+                                     "\(size) would draw people the query never asked for")
+        }
+        
+        for size in [CGSize.zero, CGSize(width: 0, height: 800), CGSize(width: -10, height: -10)] {
+            XCTAssertGreaterThanOrEqual(Courtyard.crowd(in: size), 4,
+                                        "a courtyard with no size yet must not divide by nothing")
+            XCTAssertLessThanOrEqual(Courtyard.crowd(in: size), Courtyard.fetchLimit)
+        }
+    }
+    
+    /// A dot is bigger the nearer it stands, scales with the screen, and
+    /// never shrinks below what a blurred ember needs to read as one.
+    func testADotIsBiggerNearerAndNeverVanishes() {
+        
+        XCTAssertLessThan(Courtyard.dot(in: phone, depth: 0), Courtyard.dot(in: phone, depth: 1))
+        XCTAssertLessThan(Courtyard.dot(in: watch, depth: 1), Courtyard.dot(in: phone, depth: 1),
+                          "a dot on a wrist should not be the size of one on a phone")
+        
+        for size in [phone, watch, smallWatch, CGSize.zero] {
+            for depth in [0.0, 0.5, 1.0] {
+                XCTAssertGreaterThanOrEqual(Courtyard.dot(in: size, depth: depth), 2.5)
+            }
+        }
     }
     
     /// Nearest, not newest. Depth is what size on screen is drawn from, so
@@ -169,7 +239,7 @@ final class CourtyardTests: XCTestCase {
     func testTheOnesKeptAreTheNearest() {
         
         let many = strangers(40)
-        let drawn = Courtyard.nearest(of: many)
+        let drawn = Courtyard.nearest(of: many, in: phone)
         
         let kept = Set(drawn.map(\.name))
         let dropped = many.filter { kept.contains($0.name) == false }
@@ -189,8 +259,8 @@ final class CourtyardTests: XCTestCase {
         
         let many = strangers(40)
         
-        XCTAssertEqual(Courtyard.nearest(of: many).map(\.name),
-                       Courtyard.nearest(of: many.reversed()).map(\.name),
+        XCTAssertEqual(Courtyard.nearest(of: many, in: phone).map(\.name),
+                       Courtyard.nearest(of: many.reversed(), in: phone).map(\.name),
                        "the same crowd should put the same people on screen")
     }
     
@@ -212,8 +282,8 @@ final class CourtyardTests: XCTestCase {
         let depths = Set(twins.map { Courtyard.position(for: $0.name).depth })
         XCTAssertLessThan(depths.count, 5, "these names are supposed to collide, or the test proves nothing")
         
-        XCTAssertEqual(Courtyard.nearest(of: twins).map(\.name),
-                       Courtyard.nearest(of: twins.reversed()).map(\.name),
+        XCTAssertEqual(Courtyard.nearest(of: twins, in: phone).map(\.name),
+                       Courtyard.nearest(of: twins.reversed(), in: phone).map(\.name),
                        "a tie on depth is being settled by the order the snapshot arrived in")
     }
     
@@ -317,4 +387,100 @@ final class CourtyardTests: XCTestCase {
         XCTAssertFalse(CourtyardIntroduction.finish.isEmpty)
         XCTAssertNotEqual(CourtyardIntroduction.finish, "next")
     }
+
+    // MARK: What crosses to the wrist
+
+    // The courtyard on a watch is the phone's courtyard, relayed: the watch
+    // cannot reach Firestore and is never meant to. So the payload is the
+    // whole of the feature over there, and these are the two things that
+    // have to hold - it survives the trip, and it is honest about time.
+
+    func testTheCrowdSurvivesTheTripToTheWrist() throws {
+
+        let sent = BreakCourtyard(out: [
+            BreakCourtyard.Guest(id: "break-1", name: "Charcoal Gull",
+                                 glow: Color(hue: 0.04, saturation: 1, brightness: 1).codable,
+                                 startedAt: Date(timeIntervalSince1970: 1_700_000_000)),
+            BreakCourtyard.Guest(id: "break-2", name: "Paper Kestrel",
+                                 glow: Color(hue: 0.55, saturation: 0.8, brightness: 1).codable,
+                                 startedAt: Date(timeIntervalSince1970: 1_700_000_100)),
+        ])
+
+        let payload = try XCTUnwrap(sent.payload())
+        let arrived = try XCTUnwrap(BreakCourtyard(payload: payload))
+
+        XCTAssertEqual(arrived, sent, "the wrist is drawing a different courtyard from the phone's")
+    }
+
+    /// A field the sender did not write falls back rather than failing the
+    /// whole message, so a phone and a watch on different builds still
+    /// understand each other - the rule the rest of the wire follows.
+    func testAGuestWithMissingFieldsStillArrives() throws {
+
+        let json = Data("""
+        {"out":[{"id":"break-1","name":"Charcoal Gull"},
+                {"id":"break-2","name":"Paper Kestrel","startedAt":1234},
+                {"name":"Nameless Nobody"},
+                {"id":"break-4"}]}
+        """.utf8)
+
+        let arrived = try XCTUnwrap(BreakCourtyard(payload: json))
+
+        // Two of the four are drawable. One has no id to key on, one has no
+        // name and so no spot to stand in.
+        XCTAssertEqual(arrived.out.count, 2)
+        XCTAssertEqual(arrived.out.map(\.name), ["Charcoal Gull", "Paper Kestrel"])
+
+        // No ignition instant means a cigarette that was never lit, which
+        // fails isLive rather than drawing somebody at an unknown position.
+        XCTAssertEqual(arrived.out[0].startedAt, .distantPast)
+        XCTAssertFalse(arrived.out[0].isLive())
+    }
+
+    /// The thing that makes a queued payload safe to deliver late.
+    ///
+    /// A watch raised an hour after the phone spoke must draw nobody rather
+    /// than a courtyard full of people who went back inside. Every guest
+    /// carries their own ignition instant and the view filters on it, so
+    /// this holds without the watch knowing how old the message is.
+    func testALatePayloadDrawsNobody() {
+
+        let now = Date.now
+
+        let courtyard = BreakCourtyard(out: [
+            BreakCourtyard.Guest(id: "fresh", name: "Charcoal Gull",
+                                 startedAt: now.addingTimeInterval(-10)),
+            BreakCourtyard.Guest(id: "nearly", name: "Paper Kestrel",
+                                 startedAt: now.addingTimeInterval(-(Date.breakLength - 10))),
+            BreakCourtyard.Guest(id: "finished", name: "Hollow Lantern",
+                                 startedAt: now.addingTimeInterval(-(Date.breakLength + 1))),
+            BreakCourtyard.Guest(id: "ancient", name: "Quiet Sparrow",
+                                 startedAt: now.addingTimeInterval(-3600)),
+        ])
+
+        XCTAssertEqual(courtyard.standing(at: now).map(\.id), ["fresh", "nearly"])
+
+        // An hour on, with no fresh payload, the same courtyard is empty.
+        XCTAssertTrue(courtyard.standing(at: now.addingTimeInterval(3600)).isEmpty,
+                      "a stale payload is drawing people who have gone in")
+    }
+
+    /// The wrist stands people where the phone stands them.
+    ///
+    /// Both sides compute a spot from the rolled name through the same
+    /// shared function, which is the only reason a glance at the watch is a
+    /// glance at the room on the phone rather than a second, different room.
+    func testTheWristStandsPeopleWhereThePhoneDoes() {
+
+        let presence = presence(named: "Charcoal Gull", id: "break-1")
+        let guest = BreakCourtyard.Guest(id: "break-1", name: "Charcoal Gull", startedAt: .now)
+
+        let onPhone = Courtyard.position(for: presence.name)
+        let onWrist = Courtyard.position(for: guest.name)
+
+        XCTAssertEqual(onPhone.x, onWrist.x)
+        XCTAssertEqual(onPhone.y, onWrist.y)
+        XCTAssertEqual(onPhone.depth, onWrist.depth)
+    }
+
 }

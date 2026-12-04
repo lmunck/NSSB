@@ -948,35 +948,52 @@ final class RenderTests: XCTestCase {
     /// Through `CourtyardView` itself, with your own cigarette in the middle
     /// at the size the app draws it, so the strangers are the size they will
     /// be against it rather than the size they are on their own.
+    ///
+    /// Everybody out there is a dot now rather than a small cigarette, which
+    /// is what makes the same room drawable on a wrist - so this runs at a
+    /// watch size as well as a phone one. The watch's own courtyard view is
+    /// private to the watch target and cannot be reached from here, but it
+    /// draws the same dots from the same `Courtyard` geometry at the same
+    /// size, so a phone courtyard rendered 176 points wide is an honest
+    /// picture of it: what is on screen at that size is the dots and nothing
+    /// else, because a watch has no asks and no chairs either.
     func testRenderTheCourtyard() throws {
 
-        for count in [0, 1, 3, 14, 20, 40] {
+        let rooms: [(name: String, size: CGSize, cigarette: CGFloat)] = [
+            ("courtyard", screen, cigHeight),
+            ("courtyard-watch", CGSize(width: 176, height: 215), 215 * 0.6),
+        ]
 
-            let others = strangers(count)
+        for room in rooms {
+            for count in [0, 1, 3, 14, 20, 40] {
 
-            try render("courtyard-\(count)", size: screen) {
-                ZStack {
-                    CourtyardView(
-                        others: others,
-                        echoes: [],
-                        asks: [],
-                        waits: [],
-                        referenceHeight: cigHeight,
-                        taken: [],
-                        selected: .constant(nil),
-                        offer: { _ in },
-                        join: { _ in }
-                    )
-                    DistantCigaretteView(design: mine, progress: 0.3, height: cigHeight)
-                        .frame(width: cigWidth, height: cigHeight)
+                let others = strangers(count)
+
+                try render("\(room.name)-\(count)", size: room.size) {
+                    ZStack {
+                        CourtyardView(
+                            others: others,
+                            echoes: [],
+                            asks: [],
+                            waits: [],
+                            referenceHeight: room.cigarette,
+                            taken: [],
+                            selected: .constant(nil),
+                            offer: { _ in },
+                            join: { _ in }
+                        )
+                        DistantCigaretteView(design: mine, progress: 0.3, height: room.cigarette)
+                            .frame(width: room.cigarette * (cigWidth / cigHeight), height: room.cigarette)
+                    }
+                    .frame(width: room.size.width, height: room.size.height)
+                    .coordinateSpace(name: Courtyard.space)
                 }
-                .frame(width: screen.width, height: screen.height)
-                .coordinateSpace(name: Courtyard.space)
-            }
 
-            // What the view decided, printed next to what it was given, so
-            // the cap can be read off the log as well as off the picture.
-            print("  \(count) out there, \(Courtyard.nearest(of: others).count) drawn")
+                // What the view decided, printed next to what it was given,
+                // so the cap can be read off the log as well as off the
+                // picture - and so the two screens can be compared.
+                print("  \(room.name): \(count) out there, \(Courtyard.nearest(of: others, in: room.size).count) drawn")
+            }
         }
     }
 

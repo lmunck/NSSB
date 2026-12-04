@@ -46,8 +46,13 @@ struct CourtyardView: View {
     /// and something you have to aim at cannot be behind something else.
     let taken: Set<CompanionSide>
     
-    /// Ticks so the distant cigarettes burn down rather than freezing at the
-    /// position they had when the snapshot arrived.
+    /// Ticks so that an ask or a wait goes out when its own clock says so
+    /// rather than when the next snapshot happens to arrive.
+    ///
+    /// The lit strangers no longer need it. They were small cigarettes that
+    /// burned down as you watched; they are dots now, and a dot has nothing
+    /// to animate - it is there while they are out there and gone when they
+    /// are not.
     @State private var now: Date = .now
     private let clock = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
     
@@ -68,13 +73,12 @@ struct CourtyardView: View {
             ZStack {
                 
                 ForEach(echoes) { ember in
-                    
+
                     let spot = Courtyard.position(for: ember.name)
-                    
-                    DistantCigaretteView(
-                        design: ember.design,
-                        progress: 1,
-                        height: referenceHeight * (0.14 + spot.depth * 0.16)
+
+                    CourtyardDot(
+                        glow: ember.design.glow,
+                        diameter: Courtyard.dot(in: geo.size, depth: spot.depth) * 0.7
                     )
                     .opacity(0.16)
                     .position(
@@ -83,32 +87,35 @@ struct CourtyardView: View {
                     )
                     .allowsHitTesting(false)
                 }
-                
-                ForEach(crowd) { other in
-                    
+
+                ForEach(Courtyard.nearest(of: others, in: geo.size)) { other in
+
                     let spot = Courtyard.position(for: other.name)
-                    let height = referenceHeight * (0.17 + spot.depth * 0.25)
-                    
-                    DistantCigaretteView(
-                        design: other.design,
-                        progress: other.progress(at: now),
-                        height: height
-                    )
-                    // Further away is dimmer. Nobody in the background should
-                    // compete with the cigarette in your hand - but they do
-                    // have to read as lit cigarettes rather than grey marks,
-                    // so the floor is high enough for the ember to carry.
-                    .opacity(0.38 + spot.depth * 0.4)
-                    .position(
-                        x: geo.size.width * spot.x,
-                        y: geo.size.height * spot.y
-                    )
-                    .onTapGesture {
-                        withAnimation(.easeInOut(duration: 0.25)) {
-                            selected = (selected?.id == other.id) ? nil : other
+                    let diameter = Courtyard.dot(in: geo.size, depth: spot.depth)
+
+                    CourtyardDot(glow: other.design.glow, diameter: diameter)
+                        // Further away is dimmer. Nobody in the background
+                        // should compete with the cigarette in your hand -
+                        // but they do have to read as embers rather than grey
+                        // marks, so the floor is high enough to carry.
+                        .opacity(0.38 + spot.depth * 0.4)
+                        // A ten-point dot is not a target. The dot stays the
+                        // size the courtyard needs it to be and the thing you
+                        // aim at is the dark around it, which is how a
+                        // distant cigarette worked too - it was never the
+                        // ember you hit, it was the whole cigarette.
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
+                        .position(
+                            x: geo.size.width * spot.x,
+                            y: geo.size.height * spot.y
+                        )
+                        .onTapGesture {
+                            withAnimation(.easeInOut(duration: 0.25)) {
+                                selected = (selected?.id == other.id) ? nil : other
+                            }
                         }
-                    }
-                    .transition(.opacity)
+                        .transition(.opacity)
                 }
                 
                 // Same clock filter as the asks below, for the same
@@ -161,19 +168,6 @@ struct CourtyardView: View {
         .onReceive(clock) { now = $0 }
     }
     
-    /// Enough lit cigarettes to read as a courtyard, few enough to stay one.
-    ///
-    /// There is no number on screen any more saying how many people are out
-    /// here - the cigarettes are the number, and a count was telling you in
-    /// words what you could already see. Which means this is now the only
-    /// thing standing between a busy night and a wall of cigarettes.
-    ///
-    /// The decision itself lives on `Courtyard` so that it can be checked
-    /// without rendering anything, and checked against the thing the view
-    /// actually calls rather than a second copy of it.
-    private var crowd: [BreakPresence] {
-        Courtyard.nearest(of: others)
-    }
 }
 
 /// Somebody standing out here with an unlit cigarette.
@@ -291,89 +285,13 @@ struct WaitingCigaretteView: View {
     }
 }
 
-/// Where a given break stands.
-///
-/// Derived from the break id rather than from its position in the array, so a
-/// cigarette keeps its spot as other people come and go. A snapshot arriving
-/// must not make the whole courtyard rearrange itself.
-enum Courtyard {
-    
-    /// The screen the courtyard is drawn across, named so that somebody
-    /// walking out of it can work out where they were standing. Your own
-    /// cigarette's overlay is somewhere in the middle of this and has no
-    /// other way to know it.
-    static let space = "courtyard"
-    
-    /// How many lit strangers to draw at once.
-    ///
-    /// Not a function of the screen. A phone and a Pro Max draw the same
-    /// fourteen at the same fourteen proportional spots, because the
-    /// positions are fractions of whatever they are given - a bigger screen
-    /// is a bigger courtyard with the same number of people in it, which is
-    /// what you want when the alternative is a wall of cigarettes on the one
-    /// device that has room for it.
-    static let crowd = 14
-    
-    /// The nearest `crowd` of them, and the rest left dark.
-    ///
-    /// Nearest rather than newest: depth is what the size on screen is drawn
-    /// from, so the ones dropped are the ones that were smallest and dimmest
-    /// anyway. Anything up to the cap comes back untouched and in the order
-    /// it arrived, because a snapshot must not rearrange a courtyard
-    /// somebody is looking at.
-    ///
-    /// The name is the tie-break, and it is not decoration. Depth is sixteen
-    /// bits of a hash - 65,536 values - and the vocabulary makes 153,720
-    /// names, so two strangers standing at exactly the same depth is not a
-    /// curiosity but a certainty at some point; among twenty people it is
-    /// roughly a one in three hundred night. Sorting on depth alone leaves
-    /// those two in whatever order the snapshot happened to arrive in, and
-    /// at the cap that decides which of them is on screen - so the courtyard
-    /// would quietly swap one stranger for another between two snapshots
-    /// that contained the same people. The name is stable and theirs, so it
-    /// settles it the same way every time.
-    static func nearest(of others: [BreakPresence]) -> [BreakPresence] {
-        
-        guard others.count > crowd else { return others }
-        
-        return others
-            .sorted {
-                let near = position(for: $0.name).depth
-                let far = position(for: $1.name).depth
-                return near == far ? $0.name < $1.name : near > far
-            }
-            .prefix(crowd)
-            .map { $0 }
-    }
-    
-    static func position(for id: String) -> (x: Double, y: Double, depth: Double) {
-        
-        var hash: UInt64 = 5381
-        for byte in id.utf8 {
-            hash = (hash &* 33) &+ UInt64(byte)
-        }
-        
-        func slice(_ shift: UInt64) -> Double {
-            Double((hash >> shift) & 0xFFFF) / Double(0xFFFF)
-        }
-        
-        let depth = slice(32)
-        
-        // Pushed away from the centre column, where your own cigarette is.
-        // Without this the nearest strangers stand exactly where you do.
-        let raw = slice(0)
-        let side: Double = raw < 0.5 ? 0 : 1
-        let offset = abs(raw - 0.5) * 2
-        let x = side == 0
-            ? 0.06 + offset * 0.26
-            : 0.68 + offset * 0.26
-        
-        // Further away sits higher up the screen.
-        let y = 0.12 + slice(16) * 0.5 + (1 - depth) * 0.12
-        
-        return (x, y, depth)
-    }
-    
+// The courtyard's geometry - where anybody stands, how many of them, and how
+// big a dot is at that distance - moved to Shared/Models/BreakCompany.swift
+// when the watch started drawing the same room. What is left here is the one
+// part of it that cannot: it depends on CompanionSide, which is a phone's
+// idea, because only a phone has anybody standing beside you to avoid.
+extension Courtyard {
+
     /// The same spot, kept clear of whoever is already standing beside you.
     ///
     /// If their own side is taken they come out on the other one. If both are

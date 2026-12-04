@@ -221,16 +221,79 @@ class WCSessionPhone : NSObject,  WCSessionDelegate, ObservableObject {
         )
     }
 
-    /// The two things the phone ever says to the watch that are not data.
+    // MARK: Who else is out here
+
+    /// Tells the watch who else is in the courtyard, so the wrist shows the
+    /// same room the phone does.
+    ///
+    /// The watch cannot reach Firestore - Firebase is in the iOS target only
+    /// and should stay there - so this is the only way a courtyard gets onto
+    /// a wrist at all. Which also means the honest limit of the feature: no
+    /// phone running the app, no dots. A watch on its own has no way to know
+    /// whether anybody is out there, and draws an empty courtyard rather
+    /// than inventing one.
+    ///
+    /// Queued like the company above and for the same reason: who is out
+    /// here is a state, not an event, so a watch raised in the middle of it
+    /// should find the right people standing there. Arriving late is safe
+    /// because every guest carries the instant their own cigarette was lit
+    /// and both readers filter on it - an hour-old payload draws nobody.
+    ///
+    /// Trimmed to what the sender could see, and no further. The watch does
+    /// its own thinning, because how many dots fit is a question about the
+    /// screen they are being drawn on and the phone cannot answer it.
+    func tellWatchWhoIsOutThere(_ others: [BreakPresence]) {
+
+        let update = BreakCourtyard(out: others.map {
+            BreakCourtyard.Guest(
+                id: $0.id,
+                name: $0.name,
+                glow: $0.design.glow.codable,
+                startedAt: $0.startedAt
+            )
+        })
+
+        guard update != courtyard else { return }
+        self.courtyard = update
+
+        Log.sync.debug("Session - courtyard is now \(update.out.count) out there")
+
+        // Background first, so the state is waiting whether or not the live
+        // message gets through.
+        pushContext(self.data)
+
+        guard session.activationState == .activated, session.isReachable,
+              let payload = update.payload()
+        else { return }
+
+        session.sendMessage(
+            [WatchEvent.key: WatchEvent.courtyard, WatchEvent.courtyardKey: payload],
+            replyHandler: nil,
+            errorHandler: { error in
+                Log.sync.error("Session - courtyard not delivered: \(error.localizedDescription)")
+            }
+        )
+    }
+
+    /// Whoever the watch was last told is out there. Kept so a snapshot that
+    /// changes nothing does not spend a message saying so - the courtyard
+    /// listener speaks every time any one of twenty documents moves.
+    private(set) var courtyard: BreakCourtyard = .empty
+
+    /// The things the phone ever says to the watch that are not data.
     enum WatchEvent {
         static let key = "event"
         static let litByStranger = "litByStranger"
         static let company = "company"
+        static let courtyard = "courtyard"
 
         /// The encoded `BreakCompany`: the payload that rides with a
         /// `company` message, and the key it takes in the application
         /// context, where there is no event name to go with it.
         static let companyKey = "breakCompany"
+
+        /// The encoded `BreakCourtyard`, the same way.
+        static let courtyardKey = "breakCourtyard"
     }
     
     // MARK: Only Phone
@@ -282,6 +345,9 @@ class WCSessionPhone : NSObject,  WCSessionDelegate, ObservableObject {
         }
         if company.isEmpty == false, let payload = company.payload() {
             context[WatchEvent.companyKey] = payload
+        }
+        if courtyard.isEmpty == false, let payload = courtyard.payload() {
+            context[WatchEvent.courtyardKey] = payload
         }
 
         guard context.isEmpty == false else { return }
