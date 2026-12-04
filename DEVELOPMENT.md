@@ -210,6 +210,62 @@ xcodebuild test -scheme NSSB \
 It prints the directory it wrote into and the sides the model chose, so the
 picture can be checked against the thing that decided it.
 
+### A courtyard with other people in it
+
+The courtyard is the one part of the app that cannot be checked by using it:
+it needs other people, and there is one device. Two things cover it, and
+neither writes anything to Firestore.
+
+**`RenderTests.testRenderTheCourtyard`** photographs `CourtyardView` with 0,
+1, 3, 14, 20 and 40 strangers in it, and prints how many of each it drew:
+
+```
+  20 out there, 14 drawn
+```
+
+Those are the two caps, and neither is a function of the screen. The query
+asks for at most 20 (`PresenceRepository.courtyardLimit`) and the view draws
+at most 14 (`Courtyard.crowd`) — the nearest 14, so the ones dropped are the
+small dim ones at the back. A bigger phone is a bigger courtyard with the
+same number of people in it.
+
+The names in the pictures are fixed rather than rolled, because a position is
+a hash of the name: rolled names would rearrange the courtyard every run and
+a picture you cannot compare with yesterday's is half a harness. They are in
+the shape the app rolls — an adjective and a noun — for a reason worth
+knowing. Depth comes off the *top* of that hash, so names that differ only in
+a trailing character share a depth: forty "Stranger N" land on two depths and
+photograph as forty cigarettes in two sizes. That is also why
+`Courtyard.nearest` breaks a tie on the name. Depth is 16 bits and the
+vocabulary makes 153,720 names, so two strangers at the same depth is a
+matter of time, and without the tie-break which of them is drawn depends on
+the order the snapshot arrived in — the courtyard would swap one stranger for
+another between two snapshots containing the same people.
+
+**`-NSSBCrowd <n>`** in the scheme's Run arguments stands the running app in
+an invented courtyard of n strangers:
+
+```
+xcrun simctl launch <udid> com.lmunck.NSSB -NSSBCrowd 20
+```
+
+Debug builds only, and it takes precedence over a configured Firebase
+project, so there is no need to unpick the plist to get a crowd. `0` is a
+real answer and means an empty courtyard — it is not the same as leaving the
+argument off, which goes to Firestore as usual.
+
+Two things to expect. The courtyard is empty until your own cigarette is lit,
+because the listener is attached for the length of a break and no longer, so
+light up before judging it. And the stand-in honours the query cap it is
+given, so `-NSSBCrowd 40` puts 20 on screen and draws 14 of those; past the
+query cap is `RenderTests`' job, which has no service under it at all.
+
+Nothing here reaches the network. Seeding the live collection instead would
+be worse than it looks: there is no TTL policy on the project, and
+`sweepStale` only clears documents already past the echo window, so an
+invented break with a far-off `endsAt` sits there until somebody deletes it
+by hand.
+
 ### LiveViewTests — film
 
 Puts the view in a real `UIWindow` with a real runloop, lets time pass, and
@@ -370,6 +426,12 @@ One file per collection — `tests/presence.test.mjs`, `asks.test.mjs`,
 its own project id (`tests/courtyard.mjs`), so the files can run in parallel
 without one file's `clearFirestore()` emptying another's collection. The runner
 is `node --test`; there is no test framework to learn and no config file.
+
+The emulator is also the only honest place to put two clients against each
+other — the other half of the courtyard that one device cannot reach. That is
+what the races here are: two signed-in uids reaching for the same ask or the
+same free chair, with the server deciding, which is not something a single
+device or a `-NSSBCrowd` courtyard full of invented strangers can show you.
 
 That command takes no path on purpose. `node --test tests/` works on Node 26
 and on Node 24 means "run the file `tests`", which fails with *Cannot find

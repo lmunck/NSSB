@@ -937,6 +937,100 @@ final class RenderTests: XCTestCase {
         for c in two.companions { print("  \(c.name) stands \(c.side)") }
     }
 
+    /// The courtyard filling up: nobody, one, a handful, the cap, and well
+    /// past it.
+    ///
+    /// This is the picture that could not be taken any other way. A courtyard
+    /// needs other people in it, and other people need either a second device
+    /// or fake documents written into the live collection - so the only state
+    /// of this room anybody had ever actually seen was the empty one.
+    ///
+    /// Through `CourtyardView` itself, with your own cigarette in the middle
+    /// at the size the app draws it, so the strangers are the size they will
+    /// be against it rather than the size they are on their own.
+    func testRenderTheCourtyard() throws {
+
+        for count in [0, 1, 3, 14, 20, 40] {
+
+            let others = strangers(count)
+
+            try render("courtyard-\(count)", size: screen) {
+                ZStack {
+                    CourtyardView(
+                        others: others,
+                        echoes: [],
+                        asks: [],
+                        waits: [],
+                        referenceHeight: cigHeight,
+                        taken: [],
+                        selected: .constant(nil),
+                        offer: { _ in },
+                        join: { _ in }
+                    )
+                    DistantCigaretteView(design: mine, progress: 0.3, height: cigHeight)
+                        .frame(width: cigWidth, height: cigHeight)
+                }
+                .frame(width: screen.width, height: screen.height)
+                .coordinateSpace(name: Courtyard.space)
+            }
+
+            // What the view decided, printed next to what it was given, so
+            // the cap can be read off the log as well as off the picture.
+            print("  \(count) out there, \(Courtyard.nearest(of: others).count) drawn")
+        }
+    }
+
+    /// Strangers at distinct spots, distinct burn positions and distinct
+    /// colours.
+    ///
+    /// The names are fixed rather than rolled. A position is a hash of the
+    /// name, so rolled names would mean a different arrangement every run,
+    /// and a picture that cannot be compared with yesterday's is half a
+    /// harness. They are in the shape the app rolls - an adjective and a
+    /// noun - because depth comes from the top of that hash: forty names
+    /// differing only in a trailing digit land on two depths, which would
+    /// photograph as forty cigarettes in two sizes.
+    private func strangers(_ count: Int) -> [BreakPresence] {
+
+        let adjectives = ["Charcoal", "Paper", "Hollow", "Quiet", "Amber", "Bitter", "Copper",
+                          "Dimmed", "Ember", "Faded", "Greyed", "Hazy", "Idle", "Jetted",
+                          "Kindled", "Lowered", "Muted", "Narrow", "Oaken", "Pale", "Quick",
+                          "Rusted", "Slate", "Tanned", "Umber", "Veiled", "Worn", "Xeric",
+                          "Yellow", "Zinc"]
+        let nouns = ["Gull", "Kestrel", "Lantern", "Sparrow"]
+
+        let now = Date.now
+
+        return (0..<count).map { index in
+
+            let name = "\(adjectives[index % adjectives.count]) \(nouns[(index / adjectives.count) % nouns.count])"
+
+            // Spread across the burn, so the picture has cigarettes of every
+            // length in it rather than a row of identical ones.
+            let burnt = count > 1 ? Double(index) / Double(count - 1) * 0.9 : 0.3
+            let startedAt = now.addingTimeInterval(-Date.breakLength * burnt)
+
+            // Their own glow, so one stranger can be told from the next in a
+            // still picture.
+            let hue = Double(index) / Double(max(count, 1))
+
+            return BreakPresence(
+                id: "stranger-\(index)",
+                ownerHash: "hash-\(index)",
+                startedAt: startedAt,
+                endsAt: startedAt.addingTimeInterval(Date.breakLength),
+                name: name,
+                country: "DK",
+                tzOffset: 0,
+                design: design(name,
+                               body: Color(red: 0.78, green: 0.76, blue: 0.72),
+                               filter: Color(red: 0.86, green: 0.55, blue: 0.18),
+                               glow: Color(hue: hue, saturation: 1, brightness: 1),
+                               background: .black)
+            )
+        }
+    }
+
     func testRenderTheRow() throws {
 
         let now = Date.now
