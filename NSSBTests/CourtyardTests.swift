@@ -134,6 +134,126 @@ final class CourtyardTests: XCTestCase {
         }
     }
     
+    // MARK: A busy night
+    
+    // The one thing about the courtyard that cannot be seen with one device
+    // and one real project: what happens when the place fills up. Checked
+    // here against `Courtyard.nearest`, which is the function the view calls,
+    // and photographed by `RenderTests.testRenderTheCourtyard`.
+    
+    func testAnEmptyCourtyardDrawsNobody() {
+        XCTAssertTrue(Courtyard.nearest(of: []).isEmpty)
+    }
+    
+    func testAQuietCourtyardIsDrawnWholeAndInOrder() {
+        
+        let few = strangers(9)
+        let drawn = Courtyard.nearest(of: few)
+        
+        XCTAssertEqual(drawn.count, 9, "nobody should be dropped below the cap")
+        XCTAssertEqual(drawn.map(\.name), few.map(\.name),
+                       "a snapshot must not rearrange a courtyard somebody is looking at")
+    }
+    
+    func testTheCourtyardIsFullAtFourteen() {
+        
+        XCTAssertEqual(Courtyard.nearest(of: strangers(14)).count, 14)
+        XCTAssertEqual(Courtyard.nearest(of: strangers(15)).count, Courtyard.crowd)
+        XCTAssertEqual(Courtyard.nearest(of: strangers(20)).count, Courtyard.crowd,
+                       "twenty is what the query asks for, so this is the real ceiling")
+        XCTAssertEqual(Courtyard.nearest(of: strangers(40)).count, Courtyard.crowd)
+    }
+    
+    /// Nearest, not newest. Depth is what size on screen is drawn from, so
+    /// the ones dropped have to be the ones that were smallest and dimmest.
+    func testTheOnesKeptAreTheNearest() {
+        
+        let many = strangers(40)
+        let drawn = Courtyard.nearest(of: many)
+        
+        let kept = Set(drawn.map(\.name))
+        let dropped = many.filter { kept.contains($0.name) == false }
+        
+        let nearestDropped = dropped.map { Courtyard.position(for: $0.name).depth }.max() ?? 0
+        let furthestKept = drawn.map { Courtyard.position(for: $0.name).depth }.min() ?? 1
+        
+        XCTAssertGreaterThanOrEqual(furthestKept, nearestDropped,
+                                    "somebody further away was drawn instead of somebody nearer")
+    }
+    
+    /// Twice the same crowd, twice the same fourteen, whatever order they
+    /// arrive in. A listener firing again with the same people must not swap
+    /// who is on screen, or the courtyard reshuffles itself while somebody
+    /// is looking at it.
+    func testWhoIsDrawnDoesNotDependOnTheOrderTheyArrived() {
+        
+        let many = strangers(40)
+        
+        XCTAssertEqual(Courtyard.nearest(of: many).map(\.name),
+                       Courtyard.nearest(of: many.reversed()).map(\.name),
+                       "the same crowd should put the same people on screen")
+    }
+    
+    /// The same, with the tie that makes it hard.
+    ///
+    /// Depth is sixteen bits of a hash and the vocabulary makes 153,720
+    /// names, so two strangers at exactly the same depth is a matter of time
+    /// rather than of luck. Sorting on depth alone leaves those two in
+    /// snapshot order, and at the cap that decides which of them is drawn -
+    /// so this used to come back with a different fourteen each way round.
+    ///
+    /// These names collide on purpose: same length, differing only in the
+    /// last character, which leaves the top bits of the hash untouched and
+    /// lands all forty on two depths.
+    func testATieIsSettledTheSameWayEveryTime() {
+        
+        let twins = sameDepth(40)
+        
+        let depths = Set(twins.map { Courtyard.position(for: $0.name).depth })
+        XCTAssertLessThan(depths.count, 5, "these names are supposed to collide, or the test proves nothing")
+        
+        XCTAssertEqual(Courtyard.nearest(of: twins).map(\.name),
+                       Courtyard.nearest(of: twins.reversed()).map(\.name),
+                       "a tie on depth is being settled by the order the snapshot arrived in")
+    }
+    
+    /// Names in the shape the app actually rolls - an adjective and a noun,
+    /// varying from the first character - so they stand at forty different
+    /// depths. A position is derived from the name, so two strangers called
+    /// the same thing would stand in exactly the same spot.
+    private func strangers(_ count: Int) -> [BreakPresence] {
+        
+        let adjectives = ["Charcoal", "Paper", "Hollow", "Quiet", "Amber", "Bitter", "Copper",
+                          "Dimmed", "Ember", "Faded", "Greyed", "Hazy", "Idle", "Jetted",
+                          "Kindled", "Lowered", "Muted", "Narrow", "Oaken", "Pale", "Quick",
+                          "Rusted", "Slate", "Tanned", "Umber", "Veiled", "Worn", "Xeric",
+                          "Yellow", "Zinc"]
+        let nouns = ["Gull", "Kestrel", "Lantern", "Sparrow"]
+        
+        return (0..<count).map { index in
+            let name = "\(adjectives[index % adjectives.count]) \(nouns[(index / adjectives.count) % nouns.count])"
+            return presence(named: name, id: "break-\(index)")
+        }
+    }
+    
+    /// Forty strangers on two depths, for the tie-break.
+    private func sameDepth(_ count: Int) -> [BreakPresence] {
+        (0..<count).map { presence(named: "Stranger \($0)", id: "break-\($0)") }
+    }
+    
+    private func presence(named name: String, id: String) -> BreakPresence {
+        BreakPresence(
+            id: id,
+            ownerHash: "hash-" + id,
+            startedAt: .now,
+            endsAt: Date.now.addingTimeInterval(300),
+            name: name,
+            country: "DK",
+            tzOffset: 0,
+            design: CigDesign()
+        )
+    }
+    
     // MARK: Flags
     
     func testFlagComesFromTheRegionCode() {
