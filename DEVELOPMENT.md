@@ -217,17 +217,39 @@ it needs other people, and there is one device. Two things cover it, and
 neither writes anything to Firestore.
 
 **`RenderTests.testRenderTheCourtyard`** photographs `CourtyardView` with 0,
-1, 3, 14, 20 and 40 strangers in it, and prints how many of each it drew:
+1, 3, 14, 20 and 40 strangers in it, at a phone size and again at a watch
+size, and prints how many of each it drew:
 
 ```
-  20 out there, 14 drawn
+  courtyard: 20 out there, 14 drawn
+  courtyard-watch: 20 out there, 5 drawn
 ```
 
-Those are the two caps, and neither is a function of the screen. The query
-asks for at most 20 (`PresenceRepository.courtyardLimit`) and the view draws
-at most 14 (`Courtyard.crowd`) — the nearest 14, so the ones dropped are the
-small dim ones at the back. A bigger phone is a bigger courtyard with the
-same number of people in it.
+Those are the two caps. The query asks for at most 20
+(`Courtyard.fetchLimit`) and the view draws at most `Courtyard.crowd(in:)` —
+the nearest of them, so the ones dropped are the small dim ones at the back.
+
+The drawn cap scales with the screen's *linear* size, `sqrt(area) / 41`,
+floored at 4 and ceilinged at the fetch limit: 12 on an SE, 14 on a 15 Pro,
+15 on a Pro Max, 5 on a 45mm watch. Linear rather than area because what
+runs out as the screen shrinks is the distance between dots, and distance is
+a length; area falls off twice as fast and strips a watch to one or two. The
+divisor is tuned so a phone still lands on 14, which is what it was before
+the cap scaled at all — every picture taken of a phone courtyard before this
+is still an honest one.
+
+The ceiling is the fetch limit and not by coincidence: drawing more people
+than were fetched is a promise the query cannot keep. That is why both
+numbers live on `Courtyard` rather than one of them sitting in the
+repository where it can drift.
+
+Everybody out there is drawn as a `CourtyardDot` — a dot the colour of the
+ember on their cigarette. It used to be a small cigarette at its own burn
+position, which said more (you could see who was nearly finished) and could
+not be drawn on a watch at all. The dots are deliberately not animated:
+twenty breathing dots behind the one cigarette you are meant to be looking at
+is a string of fairy lights, and stillness is also what lets a render test
+photograph the same courtyard twice.
 
 The names in the pictures are fixed rather than rolled, because a position is
 a hash of the name: rolled names would rearrange the courtyard every run and
@@ -254,17 +276,61 @@ project, so there is no need to unpick the plist to get a crowd. `0` is a
 real answer and means an empty courtyard — it is not the same as leaving the
 argument off, which goes to Firestore as usual.
 
-Two things to expect. The courtyard is empty until your own cigarette is lit,
-because the listener is attached for the length of a break and no longer, so
-light up before judging it. And the stand-in honours the query cap it is
-given, so `-NSSBCrowd 40` puts 20 on screen and draws 14 of those; past the
-query cap is `RenderTests`' job, which has no service under it at all.
+One thing to expect: the stand-in honours the query cap it is given, so
+`-NSSBCrowd 40` puts 20 on screen and draws 14 of those; past the query cap
+is `RenderTests`' job, which has no service under it at all.
+
+The courtyard no longer waits for your own cigarette. It used to be empty
+until you lit up, because the listener was attached in `breakStarted` and
+torn down in `breakEnded` — so every other minute the app was open it drew an
+empty background, which read as "nobody is out here" when it meant "nobody is
+looking". The listener's life is now the app's foreground:
+`PresenceRepository.enterCourtyard()` on sign-in and on every return to
+`.active`, `leaveCourtyard()` on `.background`. Both are idempotent, and
+`enterCourtyard` is silent before sign-in — without a uid the service cannot
+recognise your own document in the query results, and your own break would be
+drawn twice, once in your hand and once as a stranger behind you.
 
 Nothing here reaches the network. Seeding the live collection instead would
 be worse than it looks: there is no TTL policy on the project, and
 `sweepStale` only clears documents already past the echo window, so an
 invented break with a far-off `endsAt` sits there until somebody deletes it
 by hand.
+
+#### The courtyard on the watch
+
+The watch draws the same room from the same geometry, and cannot reach it
+itself: Firebase is in the iOS target only and should stay there. So the
+phone relays it — `WCSessionPhone.tellWatchWhoIsOutThere`, sent on every
+change to `presence.courtyard`, as a `BreakCourtyard` on the live channel and
+in the application context both, the same two-channel arrangement
+`BreakCompany` uses and for the same reason: who is out here is a state, not
+an event, so a wrist raised in the middle of it should find the right people
+standing there.
+
+The honest limit of the feature, worth saying in a release note rather than
+leaving somebody to discover: **no phone running the app, no dots.** A watch
+on its own has no way to know whether anybody is out there, and draws an
+empty courtyard rather than inventing one.
+
+What crosses is id, rolled name, ember colour and ignition instant — no
+country, no offset, no owner hash, no design. The name is what a spot is
+computed from, which is why it crosses even though nothing on the watch
+prints it: both sides call the same `Courtyard.position(for:)`, so the wrist
+stands people exactly where the phone does. A payload that arrives late is
+harmless because every guest carries when their own cigarette was lit and
+both readers filter on it — an hour-old context draws nobody.
+
+`Courtyard`, `CourtyardDot` and `BreakCourtyard` live in `Shared/` for this
+reason. Only `Courtyard.position(for:avoiding:)` stayed on the phone, because
+it depends on `CompanionSide` and only a phone has anybody standing beside
+you to avoid.
+
+The relay itself is the one part of this that a simulator pair does not
+really prove and nothing in the suite covers: `CourtyardTests` checks the
+payload round-trips, tolerates missing fields and retires late guests, and
+`RenderTests` photographs the dots at watch size, but whether WatchConnectivity
+actually delivers wants a phone and a watch.
 
 ### LiveViewTests — film
 

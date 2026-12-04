@@ -44,6 +44,11 @@ class WCSessionWatch : NSObject,  WCSessionDelegate, ObservableObject{
     /// courtyard. The watch receives it, draws it and forgets it.
     @Published private(set) var company:BreakCompany = .nobody
     
+    /// Everyone else out here, as the phone last described them. Drawn as
+    /// dots behind your own cigarette, which is the whole of what a wrist
+    /// has room to say about a courtyard.
+    @Published private(set) var courtyard:BreakCourtyard = .empty
+    
     // Session
     @Published var connected:Bool = false
     
@@ -113,6 +118,11 @@ class WCSessionWatch : NSObject,  WCSessionDelegate, ObservableObject{
         // belong, if it belonged anywhere.
         received(company: context[WatchEventKeys.companyKey] as? Data)
         
+        // And whoever else was out there. Same contract: no key means an
+        // empty courtyard rather than a missing one, because the context is
+        // replaced whole every time the phone speaks.
+        received(courtyard: context[WatchEventKeys.courtyardKey] as? Data)
+        
         guard let contextData = context[CodingFunctions.contextKey] as? Data else {
             Log.sync.debug("receivedContext() - no data in context")
             return
@@ -140,6 +150,26 @@ class WCSessionWatch : NSObject,  WCSessionDelegate, ObservableObject{
         }
     }
     
+    /// Takes the phone's word for who else is out here.
+    ///
+    /// Trusted as it stands rather than merged, for the same reason the
+    /// company is: the watch has no opinion about the courtyard and can
+    /// never form one - it cannot reach Firestore and is not meant to. What
+    /// saves this from staleness is that every guest carries the instant
+    /// their own cigarette was lit, and the view draws nobody whose
+    /// cigarette has burned out.
+    private func received(courtyard payload: Data?) {
+        
+        let arriving = payload.flatMap { BreakCourtyard(payload: $0) } ?? .empty
+        
+        guard arriving != courtyard else { return }
+        Log.sync.debug("receivedCourtyard() - \(arriving.out.count) out there")
+        
+        DispatchQueue.main.async {
+            self.courtyard = arriving
+        }
+    }
+    
     func sessionReachabilityDidChange(_ session: WCSession) {
         Log.sync.debug("Session - sessionReachabilityDidChange  \(session.isReachable ? "ACTIVE" : "INACTIVE")")
         self.connectionUpdate(session.isReachable)
@@ -156,12 +186,14 @@ class WCSessionWatch : NSObject,  WCSessionDelegate, ObservableObject{
     }
     
     
-    /// Somebody in the courtyard gave the phone a light.
+    /// The three things the phone says that are not data: somebody gave you
+    /// a light, somebody is standing with you, somebody else is out here.
     ///
-    /// The courtyard itself is phone-only and should stay that way - there is
-    /// no room on a watch for a room full of people, and a glance at your
-    /// wrist is not the moment for one. But a stranger lighting your
-    /// cigarette is worth a tap on the wrist, so that is all that crosses.
+    /// The courtyard used to be phone-only, on the grounds that there is no
+    /// room on a watch for a room full of people. There is room for dots,
+    /// which is what it is drawn as now - so the crowd crosses too. Only the
+    /// light is worth a tap on the wrist; the other two are states you find
+    /// already true when you look.
     func session(_ session: WCSession, didReceiveMessage message: [String : Any]) {
         
         switch message[WatchEventKeys.key] as? String {
@@ -171,6 +203,13 @@ class WCSessionWatch : NSObject,  WCSessionDelegate, ObservableObject{
             DispatchQueue.main.async {
                 WKInterfaceDevice.current().play(.notification)
             }
+            
+        case WatchEventKeys.courtyard:
+            // People came or went in the courtyard. Never a haptic: nobody
+            // asked you anything, and a wrist that buzzed every time a
+            // stranger lit a cigarette somewhere in the world would be
+            // unusable within a minute.
+            received(courtyard: message[WatchEventKeys.courtyardKey] as? Data)
             
         case WatchEventKeys.company:
             // Somebody arrived or somebody left. No haptic either way: the
@@ -327,4 +366,6 @@ enum WatchEventKeys {
     static let litByStranger = "litByStranger"
     static let company = "company"
     static let companyKey = "breakCompany"
+    static let courtyard = "courtyard"
+    static let courtyardKey = "breakCourtyard"
 }

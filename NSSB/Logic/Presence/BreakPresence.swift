@@ -33,8 +33,7 @@ enum BreakOwner {
 ///
 /// Shared by a live break and an ask for a light, because both stand in the
 /// same courtyard and are told the same way.
-protocol CourtyardStranger {
-    var name: String { get }
+protocol CourtyardStranger: CourtyardPlaceable {
     var country: String? { get }
     var tzOffset: Int { get }
 }

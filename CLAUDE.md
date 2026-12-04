@@ -44,6 +44,7 @@ Several sessions may be open on this repo at once, and in November 2026 two of t
 | Sending/receiving | `NSSB/Logic/WCSessionPhone.swift`, `NSSB WatchKit Extension/Logic/WCSessionWatch.swift` |
 | Save/load, legacy migration | `Shared/Logic/CodingFunctions.swift` |
 | Courtyard | `NSSB/Logic/Presence/`, `NSSB/Views/Courtyard*.swift`, `firebase/` |
+| Where anybody stands in it, and the dot they are drawn as | `Shared/Models/BreakCompany.swift` (`Courtyard`), `Shared/CigaretteViews/CigaretteGlowDots.swift` (`CourtyardDot`) — shared because the watch draws the same room |
 | Reminders | `NSSB/Logic/ReminderRepository.swift`, `NSSB/Views/SettingsSubviews/ReminderView.swift` |
 | Names | `Shared/Logic/CigNamer.swift` |
 | First-run introduction | `NSSB/Views/IntroductionView.swift` |
