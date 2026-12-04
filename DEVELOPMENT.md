@@ -364,6 +364,13 @@ its own project id (`tests/courtyard.mjs`), so the files can run in parallel
 without one file's `clearFirestore()` emptying another's collection. The runner
 is `node --test`; there is no test framework to learn and no config file.
 
+That command takes no path on purpose. `node --test tests/` works on Node 26
+and on Node 24 means "run the file `tests`", which fails with *Cannot find
+module* and reports one failing test called `tests` — which is how it was
+first found, on CI rather than here. With no argument the runner searches the
+working directory for the default patterns (`*.test.mjs` among them, and
+`node_modules` excluded), which it has done since Node 18. Leave it bare.
+
 What is asserted, for all three collections: an owner hash that is not yours
 and one rolled for a different document, a document born already claimed or
 paired, the wrong lifetime (and the exact second at the edge of each window),
