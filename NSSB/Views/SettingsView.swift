@@ -1,5 +1,5 @@
 //
-//  IntroductionView.swift
+//  SettingsView.swift
 //  NSSB
 //
 //  Created by Anders Munck on 29/05/2022.

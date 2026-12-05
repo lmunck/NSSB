@@ -116,7 +116,6 @@
 		CD0FACE00000000000000008 /* PresenceRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD0FACE00000000000000004 /* PresenceRepository.swift */; };
 		CD0FACE0000000000000000B /* BreakAsk.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD0FACE0000000000000000A /* BreakAsk.swift */; };
 		DA17WA17000000000000000B /* WaitForCompanyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA17WA17000000000000000A /* WaitForCompanyView.swift */; };
-		DA17IN7R000000000000000B /* IntroductionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA17IN7R000000000000000A /* IntroductionView.swift */; };
 		DA17WA1T000000000000000B /* BreakWait.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA17WA1T000000000000000A /* BreakWait.swift */; };
 		DEC0DE000000000000000005 /* CigNameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEC0DE000000000000000001 /* CigNameTests.swift */; };
 		DEC0DE000000000000000006 /* PresenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEC0DE000000000000000002 /* PresenceTests.swift */; };
@@ -257,7 +256,6 @@
 		CD0FACE00000000000000004 /* PresenceRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresenceRepository.swift; sourceTree = "<group>"; };
 		CD0FACE0000000000000000A /* BreakAsk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BreakAsk.swift; sourceTree = "<group>"; };
 		DA17WA17000000000000000A /* WaitForCompanyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaitForCompanyView.swift; sourceTree = "<group>"; };
-		DA17IN7R000000000000000A /* IntroductionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntroductionView.swift; sourceTree = "<group>"; };
 		DA17WA1T000000000000000A /* BreakWait.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BreakWait.swift; sourceTree = "<group>"; };
 		DEC0DE000000000000000001 /* CigNameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CigNameTests.swift; sourceTree = "<group>"; };
 		DEC0DE000000000000000002 /* PresenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresenceTests.swift; sourceTree = "<group>"; };
@@ -524,7 +522,6 @@
 				68D2FD1F2843659600529BB1 /* SettingsView.swift */,
 				68A14A79285CF5AC00154D84 /* SettingsSubviews */,
 				68EE927828474A7500E90BDB /* InfoView.swift */,
-				DA17IN7R000000000000000A /* IntroductionView.swift */,
 				68372CB8284E0B2500607600 /* ScoreView.swift */,
 				5C3941E62C3C6D6D001E828D /* ShareCigaretteView.swift */,
 				5CA7C2E52C7BB57D004120A9 /* MenuView.swift */,
@@ -772,7 +769,6 @@
 				C0FFEE000000000000000002 /* BreakCompany.swift in Sources */,
 				C0117A00000000000000000B /* AskForALightView.swift in Sources */,
 				DA17WA17000000000000000B /* WaitForCompanyView.swift in Sources */,
-				DA17IN7R000000000000000B /* IntroductionView.swift in Sources */,
 				DA17WA1T000000000000000B /* BreakWait.swift in Sources */,
 				CD0FACE0000000000000000B /* BreakAsk.swift in Sources */,
 				68A14A812860F21F00154D84 /* Colors.swift in Sources */,
