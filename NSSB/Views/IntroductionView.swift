@@ -53,11 +53,11 @@ enum CourtyardIntroduction {
             id: 1,
             title: "You are not out here alone",
             body: """
-            While your cigarette burns, so does everybody else's. Theirs \
-            stand behind yours, each at its own place in the burn, so a \
-            short one is somebody nearly finished. Tap a cigarette for the \
-            name they rolled and what time it is where they are. That is \
-            all of it: no chat, and no way to reach anybody.
+            Everybody whose cigarette is burning right now is out here \
+            too, standing behind yours as a dot the colour of their ember. \
+            Tap one for the name they rolled and whether it is day or \
+            night where they are. That is all of it: no chat, and no way \
+            to reach anybody.
             """
         ),
 
@@ -79,7 +79,7 @@ enum CourtyardIntroduction {
             body: """
             While you are lit, anybody out there holding an unlit cigarette \
             is asking. Tap them and they get a light; it takes nothing off \
-            your own. When your cigarette goes out, so does all of this, \
+            your own. When your cigarette goes out, so does your dot, \
             and nothing is kept about who you stood next to.
             """
         )

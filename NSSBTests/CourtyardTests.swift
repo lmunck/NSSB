@@ -24,7 +24,7 @@ final class CourtyardTests: XCTestCase {
     func testAnEmptyCourtyardChangesNobodysSpot() {
         
         for i in 0..<40 {
-            let name = "Paper Kestrel \(i)"
+            let name = "Papery Kestrel \(i)"
             let plain = Courtyard.position(for: name)
             let avoiding = Courtyard.position(for: name, avoiding: [])
             
@@ -38,7 +38,7 @@ final class CourtyardTests: XCTestCase {
         
         for i in 0..<40 {
             
-            let name = "Quiet Sparrow \(i)"
+            let name = "Quiet Finch \(i)"
             let natural = Courtyard.position(for: name)
             let side: CompanionSide = natural.x < 0.5 ? .left : .right
             
@@ -86,7 +86,7 @@ final class CourtyardTests: XCTestCase {
     func testWhereTheyStandAndWhereTheyStoodAgree() {
         
         for i in 0..<40 {
-            let name = "Paper Kestrel \(i)"
+            let name = "Papery Kestrel \(i)"
             let spot = Courtyard.position(for: name)
             let side = Companion.naturalSide(for: name)
             
@@ -401,7 +401,7 @@ final class CourtyardTests: XCTestCase {
             BreakCourtyard.Guest(id: "break-1", name: "Charcoal Gull",
                                  glow: Color(hue: 0.04, saturation: 1, brightness: 1).codable,
                                  startedAt: Date(timeIntervalSince1970: 1_700_000_000)),
-            BreakCourtyard.Guest(id: "break-2", name: "Paper Kestrel",
+            BreakCourtyard.Guest(id: "break-2", name: "Papery Kestrel",
                                  glow: Color(hue: 0.55, saturation: 0.8, brightness: 1).codable,
                                  startedAt: Date(timeIntervalSince1970: 1_700_000_100)),
         ])
@@ -419,7 +419,7 @@ final class CourtyardTests: XCTestCase {
 
         let json = Data("""
         {"out":[{"id":"break-1","name":"Charcoal Gull"},
-                {"id":"break-2","name":"Paper Kestrel","startedAt":1234},
+                {"id":"break-2","name":"Papery Kestrel","startedAt":1234},
                 {"name":"Nameless Nobody"},
                 {"id":"break-4"}]}
         """.utf8)
@@ -429,7 +429,7 @@ final class CourtyardTests: XCTestCase {
         // Two of the four are drawable. One has no id to key on, one has no
         // name and so no spot to stand in.
         XCTAssertEqual(arrived.out.count, 2)
-        XCTAssertEqual(arrived.out.map(\.name), ["Charcoal Gull", "Paper Kestrel"])
+        XCTAssertEqual(arrived.out.map(\.name), ["Charcoal Gull", "Papery Kestrel"])
 
         // No ignition instant means a cigarette that was never lit, which
         // fails isLive rather than drawing somebody at an unknown position.
@@ -450,11 +450,11 @@ final class CourtyardTests: XCTestCase {
         let courtyard = BreakCourtyard(out: [
             BreakCourtyard.Guest(id: "fresh", name: "Charcoal Gull",
                                  startedAt: now.addingTimeInterval(-10)),
-            BreakCourtyard.Guest(id: "nearly", name: "Paper Kestrel",
+            BreakCourtyard.Guest(id: "nearly", name: "Papery Kestrel",
                                  startedAt: now.addingTimeInterval(-(Date.breakLength - 10))),
             BreakCourtyard.Guest(id: "finished", name: "Hollow Lantern",
                                  startedAt: now.addingTimeInterval(-(Date.breakLength + 1))),
-            BreakCourtyard.Guest(id: "ancient", name: "Quiet Sparrow",
+            BreakCourtyard.Guest(id: "ancient", name: "Quiet Finch",
                                  startedAt: now.addingTimeInterval(-3600)),
         ])
 

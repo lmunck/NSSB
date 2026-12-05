@@ -46,11 +46,11 @@ struct InfoView: View {
                         
                         Text("The courtyard").font(.headline)
                         
-                        Text("While your cigarette burns, you can see everyone else whose cigarette is burning too. Their design, the name they rolled, a flag from their phone's region, and what time it is where they are. Nothing else, and no way to reach them afterwards.")
+                        Text("Whenever the app is open, everyone whose cigarette is burning right now stands behind yours as a dot the colour of their ember. Tap one for the name they rolled, a flag from their phone's region, and whether it is morning, day, evening or night where they are. Nothing else, and no way to reach them afterwards.")
                         
-                        Text("When your cigarette goes out, so does all of it. Nothing is kept about who you stood next to.")
+                        Text("You are out there the same way, and only while your own cigarette burns. When it goes out, so does your dot. Nothing is kept about who you stood next to.")
                         
-                        Text("If the courtyard is quiet, you may still see a few faint cigarettes burned down to the filter. Those are embers - real breaks that real people finished within the last hour, left glowing a little longer so the place is never completely dark. They are not people standing there now, and they are drawn dimmer and shorter because of it.")
+                        Text("If the courtyard is quiet, you may still see a few very faint dots. Those are embers - real breaks that real people finished within the last hour, left glowing a little longer so the place is never completely dark. They are not people standing there now, and they are drawn smaller and much dimmer because of it.")
 
                         // Reads as a line of the panel rather than as a
                         // button, because somebody who wants it will be
@@ -85,7 +85,7 @@ struct InfoView: View {
                     
                     VStack(alignment: .leading, spacing: 10) {
                         
-                        Text("v1.3 Update").font(.headline)
+                        Text("v2.0 Update").font(.headline)
                         
                         Text("Thankyouthankyouthankyou for all your downloads and great feedback!")
                         

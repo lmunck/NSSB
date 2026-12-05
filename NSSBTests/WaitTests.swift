@@ -98,15 +98,15 @@ final class WaitTests: XCTestCase {
         
         var wait = BreakWait.opening(uid: "me", design: design())
         wait.paired = true
-        wait.partnerName = "Paper Kestrel"
-        wait.partnerDesign = design(title: "Paper Kestrel")
+        wait.partnerName = "Papery Kestrel"
+        wait.partnerDesign = design(title: "Papery Kestrel")
         wait.partnerCountry = "JP"
         wait.partnerTzOffset = 32400
         wait.litAt = Date(timeIntervalSince1970: 1_000_000)
 
         let companion = try XCTUnwrap(Companion(partnerOf: wait))
 
-        XCTAssertEqual(companion.name, "Paper Kestrel")
+        XCTAssertEqual(companion.name, "Papery Kestrel")
         XCTAssertEqual(companion.country, "JP")
         XCTAssertEqual(companion.tzOffset, 32400)
 
@@ -122,7 +122,7 @@ final class WaitTests: XCTestCase {
 
         var wait = BreakWait.opening(uid: "me", design: design())
         wait.paired = true
-        wait.partnerName = "Paper Kestrel"
+        wait.partnerName = "Papery Kestrel"
 
         XCTAssertNil(Companion(partnerOf: wait))
     }
@@ -148,11 +148,11 @@ final class WaitTests: XCTestCase {
     
     func testTheJoinerSeesTheWaiter() {
         
-        let wait = BreakWait.opening(uid: "them", design: design(title: "Paper Kestrel"))
+        let wait = BreakWait.opening(uid: "them", design: design(title: "Papery Kestrel"))
         let companion = Companion(waiter: wait, litAt: .now)
         
-        XCTAssertEqual(companion.name, "Paper Kestrel")
-        XCTAssertEqual(companion.design.title, "Paper Kestrel")
+        XCTAssertEqual(companion.name, "Papery Kestrel")
+        XCTAssertEqual(companion.design.title, "Papery Kestrel")
         XCTAssertEqual(companion.tzOffset, wait.tzOffset)
     }
     
@@ -192,8 +192,8 @@ final class WaitTests: XCTestCase {
             design: design()
         )
         wait.paired = true
-        wait.partnerName = "Paper Kestrel"
-        wait.partnerDesign = design(title: "Paper Kestrel")
+        wait.partnerName = "Papery Kestrel"
+        wait.partnerDesign = design(title: "Papery Kestrel")
         wait.partnerCountry = "PT"
         wait.partnerTzOffset = 3600
         wait.litAt = Date(timeIntervalSince1970: 1_000_020)

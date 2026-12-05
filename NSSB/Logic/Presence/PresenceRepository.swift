@@ -614,9 +614,9 @@ final class PresenceRepository: ObservableObject {
         // A nameless cigarette cannot stand in anyone's courtyard, and the
         // rules reject an empty name outright. The caller rolls one; this is
         // the belt to that pair of braces, because a silent rejection here
-        // would look exactly like nobody answering.
-        var design = design
-        if design.title.isEmpty { design.title = randomCigaretteName() }
+        // would look exactly like nobody answering. It is also what keeps a
+        // typed name in - see `courtyardName(for:)`.
+        let design = design.forCourtyard
         
         let outgoing = BreakAsk.opening(
             uid: uid,
@@ -895,8 +895,7 @@ final class PresenceRepository: ObservableObject {
         
         // Same braces as the ask: the rules reject an empty name, and a
         // silent rejection would look exactly like nobody coming.
-        var design = design
-        if design.title.isEmpty { design.title = randomCigaretteName() }
+        let design = design.forCourtyard
         
         let outgoing = BreakWait.opening(
             uid: uid,
@@ -971,8 +970,7 @@ final class PresenceRepository: ObservableObject {
         
         guard other.isOpen() else { return }
         
-        var design = design
-        if design.title.isEmpty { design.title = randomCigaretteName() }
+        let design = design.forCourtyard
         
         // The shared instant. Written here, read by them, used as the start
         // of the break by both - so both cigarettes burn from the same second

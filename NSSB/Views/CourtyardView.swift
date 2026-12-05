@@ -334,9 +334,17 @@ struct CourtyardDetailView: View {
         
         VStack(spacing: 2) {
             
-            Text(presence.name)
-                .font(.headline)
-                .foregroundStyle(.white)
+            // Only a name this app could have rolled is ever printed. The
+            // rules cap a name's length and cannot check its words, and the
+            // API key ships inside the binary, so a document written by
+            // something other than this app can carry any thirty-two
+            // characters it likes. It still gets its dot. It does not get
+            // to put words on a stranger's screen.
+            if cigNameParts(presence.name) != nil {
+                Text(presence.name)
+                    .font(.headline)
+                    .foregroundStyle(.white)
+            }
             
             HStack(spacing: 6) {
                 if let flag = presence.flag {

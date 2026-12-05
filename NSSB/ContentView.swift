@@ -32,7 +32,7 @@ struct ContentView: View {
     /// Whether somebody has been through the introduction on this phone.
     ///
     /// Everybody gets it once, not only a new install. The courtyard arrived
-    /// in 1.3, so the people most likely to be confused by it are exactly
+    /// in 2.0, so the people most likely to be confused by it are exactly
     /// the ones who have had the app for years - and they have never been
     /// shown an introduction either, so there is nothing to be repeating.
     @AppStorage(CourtyardIntroduction.seenKey) private var introductionSeen = false

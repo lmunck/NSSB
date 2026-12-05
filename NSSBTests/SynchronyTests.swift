@@ -104,13 +104,13 @@ final class SynchronyTests: XCTestCase {
         let mine = try XCTUnwrap(repository.company.openWait)
         
         let litAt = Date.now
-        try await somebodyJoins(mine, as: "Paper Kestrel", at: litAt)
+        try await somebodyJoins(mine, as: "Papery Kestrel", at: litAt)
         
         try await waitUntil("the pairing to arrive") {
             self.repository.company.companions.first != nil
         }
         
-        XCTAssertEqual(repository.company.companions.first?.name, "Paper Kestrel")
+        XCTAssertEqual(repository.company.companions.first?.name, "Papery Kestrel")
         XCTAssertEqual(repository.company.litAt, litAt,
                        "the break has to start at the shared instant, not at now")
     }
@@ -123,7 +123,7 @@ final class SynchronyTests: XCTestCase {
         await repository.waitForCompany(design: design())
         let mine = try XCTUnwrap(repository.company.openWait)
         
-        try await somebodyJoins(mine, as: "Paper Kestrel", at: .now)
+        try await somebodyJoins(mine, as: "Papery Kestrel", at: .now)
         
         try await waitUntil("the wait to be withdrawn") {
             self.service.waitIds.isEmpty
@@ -136,7 +136,7 @@ final class SynchronyTests: XCTestCase {
         let mine = try XCTUnwrap(repository.company.openWait)
         _ = try await strangerWaits()
         
-        try await somebodyJoins(mine, as: "Paper Kestrel", at: .now)
+        try await somebodyJoins(mine, as: "Papery Kestrel", at: .now)
         
         try await waitUntil("the other waiters to be let go") {
             self.repository.waiting.isEmpty && self.repository.company.companions.first != nil
@@ -151,7 +151,7 @@ final class SynchronyTests: XCTestCase {
         
         await repository.waitWith(theirs, design: design())
         
-        XCTAssertEqual(repository.company.companions.first?.name, "Paper Kestrel")
+        XCTAssertEqual(repository.company.companions.first?.name, "Papery Kestrel")
         XCTAssertNotNil(repository.company.litAt)
         
         // Written where they can read it, which is the only way they learn
@@ -213,7 +213,7 @@ final class SynchronyTests: XCTestCase {
         let stale = BreakWait.opening(
             at: Date.now.addingTimeInterval(-40),
             uid: "a-stranger",
-            design: design(title: "Paper Kestrel")
+            design: design(title: "Papery Kestrel")
         )
         try await service.openWait(stale)
         
@@ -299,7 +299,7 @@ final class SynchronyTests: XCTestCase {
         
         await repository.breakStarted(at: litAt, design: design())
         
-        XCTAssertEqual(repository.company.companions.first?.name, "Paper Kestrel")
+        XCTAssertEqual(repository.company.companions.first?.name, "Papery Kestrel")
         XCTAssertEqual(repository.company.litAt, litAt)
     }
     
@@ -381,7 +381,7 @@ final class SynchronyTests: XCTestCase {
 
         let mine = try XCTUnwrap(repository.company.openWait)
         let litAt = Date.now
-        try await somebodyJoins(mine, as: "Paper Kestrel", at: litAt)
+        try await somebodyJoins(mine, as: "Papery Kestrel", at: litAt)
 
         try await waitUntil("the pairing to land") {
             if case .together = self.repository.company { return true }
@@ -431,7 +431,7 @@ final class SynchronyTests: XCTestCase {
     func testPeopleWhoLitTogetherBurnAsOne() {
 
         let litAt = Date(timeIntervalSince1970: 1_000_000)
-        let theirs = BreakWait.opening(uid: "them", design: design(title: "Paper Kestrel"))
+        let theirs = BreakWait.opening(uid: "them", design: design(title: "Papery Kestrel"))
         let companion = Companion(waiter: theirs, litAt: litAt)
 
         XCTAssertEqual(companion.startedAt, litAt)
@@ -446,7 +446,7 @@ final class SynchronyTests: XCTestCase {
         await repository.reachOut(design: design())
         let mine = try XCTUnwrap(repository.company.openWait)
         let litAt = Date.now
-        try await somebodyJoins(mine, as: "Paper Kestrel", at: litAt)
+        try await somebodyJoins(mine, as: "Papery Kestrel", at: litAt)
 
         try await waitUntil("the pairing to land") {
             if case .together = self.repository.company { return true }
@@ -456,7 +456,7 @@ final class SynchronyTests: XCTestCase {
         guard case .together(let companions) = repository.outreach else {
             return XCTFail("the row is not naming the person standing next to you")
         }
-        XCTAssertEqual(companions.map(\.name), ["Paper Kestrel"])
+        XCTAssertEqual(companions.map(\.name), ["Papery Kestrel"])
     }
 
     // MARK: - How they arrive
@@ -476,7 +476,7 @@ final class SynchronyTests: XCTestCase {
 
         XCTAssertTrue(lighter.metAtYourTip(whenYouLitAt: met))
 
-        let theirs = BreakWait.opening(uid: "them", design: design(title: "Paper Kestrel"))
+        let theirs = BreakWait.opening(uid: "them", design: design(title: "Papery Kestrel"))
         let equal = Companion(waiter: theirs, litAt: met)
 
         XCTAssertFalse(equal.metAtYourTip(whenYouLitAt: met))
@@ -520,12 +520,12 @@ final class SynchronyTests: XCTestCase {
 
         await repository.reachOut(design: design())
         let mine = try XCTUnwrap(repository.company.openWait)
-        try await somebodyJoins(mine, as: "Paper Kestrel", at: .now)
+        try await somebodyJoins(mine, as: "Papery Kestrel", at: .now)
         try await waitUntil("the pairing") { self.repository.company.companions.count == 1 }
 
         await repository.breakStarted(at: .now, design: design())
 
-        let theirs = try await strangerAsks(named: "Quiet Sparrow")
+        let theirs = try await strangerAsks(named: "Quiet Finch")
         try await waitUntil("their ask") { self.repository.offers.isEmpty == false }
 
         await repository.offerLight(to: theirs)
@@ -545,7 +545,7 @@ final class SynchronyTests: XCTestCase {
 
         await repository.breakStarted(at: .now, design: design())
 
-        let theirs = try await strangerAsks(named: "Quiet Sparrow")
+        let theirs = try await strangerAsks(named: "Quiet Finch")
         try await waitUntil("their ask") { self.repository.offers.isEmpty == false }
         await repository.offerLight(to: theirs)
         repository.offerFinished()
@@ -574,13 +574,13 @@ final class SynchronyTests: XCTestCase {
 
         let now = Date(timeIntervalSince1970: 1_000_000)
 
-        let asked = CompanyState.idle.sideFor("Paper Kestrel")
-        let one = CompanyState.idle.standing(with: companion("Paper Kestrel", startedAt: now), since: now)
+        let asked = CompanyState.idle.sideFor("Papery Kestrel")
+        let one = CompanyState.idle.standing(with: companion("Papery Kestrel", startedAt: now), since: now)
 
         XCTAssertEqual(one.companions[0].side, asked, "they did not stand where they were walking")
 
-        let askedAgain = one.sideFor("Quiet Sparrow")
-        let two = one.standing(with: companion("Quiet Sparrow", startedAt: now), since: now)
+        let askedAgain = one.sideFor("Quiet Finch")
+        let two = one.standing(with: companion("Quiet Finch", startedAt: now), since: now)
 
         XCTAssertEqual(two.companions[1].side, askedAgain)
     }
@@ -590,13 +590,13 @@ final class SynchronyTests: XCTestCase {
         let now = Date(timeIntervalSince1970: 1_000_000)
 
         let two = CompanyState.idle
-            .standing(with: companion("Paper Kestrel", startedAt: now), since: now)
-            .standing(with: companion("Quiet Sparrow", startedAt: now), since: now)
+            .standing(with: companion("Papery Kestrel", startedAt: now), since: now)
+            .standing(with: companion("Quiet Finch", startedAt: now), since: now)
 
         XCTAssertEqual(two.companions.count, 2)
         XCTAssertNotEqual(two.companions[0].side, two.companions[1].side,
                           "they cannot stand in the same place")
-        XCTAssertEqual(two.companions[0].side, Companion.naturalSide(for: "Paper Kestrel"),
+        XCTAssertEqual(two.companions[0].side, Companion.naturalSide(for: "Papery Kestrel"),
                        "whoever got here first keeps the side they would have had")
         XCTAssertTrue(two.isFull)
     }
@@ -605,13 +605,13 @@ final class SynchronyTests: XCTestCase {
 
         let now = Date(timeIntervalSince1970: 1_000_000)
         let two = CompanyState.idle
-            .standing(with: companion("Paper Kestrel", startedAt: now), since: now)
-            .standing(with: companion("Quiet Sparrow", startedAt: now), since: now)
+            .standing(with: companion("Papery Kestrel", startedAt: now), since: now)
+            .standing(with: companion("Quiet Finch", startedAt: now), since: now)
 
         let three = two.standing(with: companion("Brass Kestrel", startedAt: now), since: now)
 
         XCTAssertEqual(three.companions.count, 2, "there are only two sides of a person")
-        XCTAssertEqual(three.companions.map(\.name), ["Paper Kestrel", "Quiet Sparrow"])
+        XCTAssertEqual(three.companions.map(\.name), ["Papery Kestrel", "Quiet Finch"])
     }
 
     /// Whoever finishes first goes in alone, and nobody shuffles across to
@@ -620,13 +620,13 @@ final class SynchronyTests: XCTestCase {
 
         let now = Date(timeIntervalSince1970: 1_000_000)
         let two = CompanyState.idle
-            .standing(with: companion("Paper Kestrel", startedAt: now), since: now)
-            .standing(with: companion("Quiet Sparrow", startedAt: now), since: now)
+            .standing(with: companion("Papery Kestrel", startedAt: now), since: now)
+            .standing(with: companion("Quiet Finch", startedAt: now), since: now)
 
         let theirSide = two.companions[1].side
         let one = two.without(two.companions[0].id)
 
-        XCTAssertEqual(one.companions.map(\.name), ["Quiet Sparrow"])
+        XCTAssertEqual(one.companions.map(\.name), ["Quiet Finch"])
         XCTAssertEqual(one.companions[0].side, theirSide, "they should not have slid over")
         XCTAssertEqual(one.litAt, now, "the break did not restart because somebody left")
 
@@ -636,7 +636,7 @@ final class SynchronyTests: XCTestCase {
     func testTheSamePersonCannotStandWithYouTwice() {
 
         let now = Date(timeIntervalSince1970: 1_000_000)
-        let them = companion("Paper Kestrel", startedAt: now)
+        let them = companion("Papery Kestrel", startedAt: now)
         let twice = CompanyState.idle
             .standing(with: them, since: now)
             .standing(with: them, since: now)
@@ -654,8 +654,8 @@ final class SynchronyTests: XCTestCase {
     func testTwoPeopleOfTheSameNameAreTwoPeople() {
 
         let now = Date(timeIntervalSince1970: 1_000_000)
-        let first = companion("Quiet Sparrow", startedAt: now)
-        let again = companion("Quiet Sparrow", startedAt: now)
+        let first = companion("Quiet Finch", startedAt: now)
+        let again = companion("Quiet Finch", startedAt: now)
 
         XCTAssertNotEqual(first.id, again.id, "two cigarettes, two documents")
 
@@ -675,8 +675,8 @@ final class SynchronyTests: XCTestCase {
 
         let now = Date(timeIntervalSince1970: 1_000_000)
         let two = CompanyState.idle
-            .standing(with: companion("Paper Kestrel", startedAt: now), since: now)
-            .standing(with: companion("Quiet Sparrow", startedAt: now), since: now)
+            .standing(with: companion("Papery Kestrel", startedAt: now), since: now)
+            .standing(with: companion("Quiet Finch", startedAt: now), since: now)
 
         XCTAssertTrue(two.isFull)
 
@@ -701,9 +701,9 @@ final class SynchronyTests: XCTestCase {
         ask.giverProgress = 0.4
         let whoLitYou = Companion(giver: AskGiver(ask)!, metAt: met)
 
-        let whoYouLit = Companion(lit: BreakAsk.opening(uid: "them", design: design(title: "Quiet Sparrow")), at: met)
+        let whoYouLit = Companion(lit: BreakAsk.opening(uid: "them", design: design(title: "Quiet Finch")), at: met)
 
-        let whoLitWithYou = Companion(waiter: BreakWait.opening(uid: "them", design: design(title: "Paper Kestrel")), litAt: met)
+        let whoLitWithYou = Companion(waiter: BreakWait.opening(uid: "them", design: design(title: "Papery Kestrel")), litAt: met)
 
         XCTAssertGreaterThan(whoLitYou.progress(at: met), whoLitWithYou.progress(at: met),
                              "somebody who lit you is ahead of you")
@@ -717,7 +717,7 @@ final class SynchronyTests: XCTestCase {
 
         // You lit them a while into your own break, so they are behind you.
         let late = met.addingTimeInterval(120)
-        let lateOne = Companion(lit: BreakAsk.opening(uid: "them", design: design(title: "Quiet Sparrow")), at: late)
+        let lateOne = Companion(lit: BreakAsk.opening(uid: "them", design: design(title: "Quiet Finch")), at: late)
         XCTAssertTrue(lateOne.metAtYourTip(whenYouLitAt: met))
         XCTAssertFalse(lateOne.hasGone(at: met.addingTimeInterval(Date.breakLength)),
                        "they are still out here after you have gone in")
@@ -748,7 +748,7 @@ final class SynchronyTests: XCTestCase {
     }
     
     /// Somebody else standing out there with an unlit cigarette.
-    private func strangerWaits(named name: String = "Paper Kestrel") async throws -> BreakWait {
+    private func strangerWaits(named name: String = "Papery Kestrel") async throws -> BreakWait {
         let theirs = BreakWait.opening(uid: "a-stranger", design: design(title: name))
         try await service.openWait(theirs)
         return theirs
@@ -756,7 +756,7 @@ final class SynchronyTests: XCTestCase {
     
     /// Somebody else standing out there with an unlit cigarette, asking.
     @discardableResult
-    private func strangerAsks(named name: String = "Quiet Sparrow") async throws -> BreakAsk {
+    private func strangerAsks(named name: String = "Quiet Finch") async throws -> BreakAsk {
         let theirs = BreakAsk.opening(uid: "a-stranger", design: design(title: name))
         try await service.openAsk(theirs)
         return theirs
@@ -923,10 +923,10 @@ final class RenderTests: XCTestCase {
     func testRenderNobodyOneAndTwo() throws {
 
         let now = Date.now
-        let first = companion("Paper Kestrel", startedAt: now)
+        let first = companion("Papery Kestrel", startedAt: now)
 
         let one = CompanyState.idle.standing(with: first, since: now)
-        let two = one.standing(with: companion("Quiet Sparrow", startedAt: now), since: now)
+        let two = one.standing(with: companion("Quiet Finch", startedAt: now), since: now)
 
         try render("company-0", size: screen) { courtyard([], yourProgress: 0.3) }
         try render("company-1", size: screen) { courtyard(one.companions, yourProgress: 0.3) }
@@ -1051,8 +1051,8 @@ final class RenderTests: XCTestCase {
     func testRenderTheRow() throws {
 
         let now = Date.now
-        let one = CompanyState.idle.standing(with: companion("Paper Kestrel", startedAt: now), since: now)
-        let two = one.standing(with: companion("Quiet Sparrow", startedAt: now), since: now)
+        let one = CompanyState.idle.standing(with: companion("Papery Kestrel", startedAt: now), since: now)
+        let two = one.standing(with: companion("Quiet Finch", startedAt: now), since: now)
         let wait = BreakWait.opening(uid: "me", design: mine)
 
         let row = CGSize(width: 402, height: 44)
@@ -1255,11 +1255,11 @@ final class LiveViewTests: XCTestCase {
         show(CompanionStageView(stage: stage, size: size), size: size)
         try await settle(0.3)
 
-        stage.company = stage.company.standing(with: stage.someone("Paper Kestrel"), since: .now)
+        stage.company = stage.company.standing(with: stage.someone("Papery Kestrel"), since: .now)
         try await settle(1.2)
         let one = try frame("live-1-only")
 
-        stage.company = stage.company.standing(with: stage.someone("Quiet Sparrow"), since: .now)
+        stage.company = stage.company.standing(with: stage.someone("Quiet Finch"), since: .now)
         try await settle(0.15)
         try frame("live-2-arriving")
         try await settle(1.2)
@@ -1353,7 +1353,7 @@ final class LiveViewTests: XCTestCase {
         let alone = try frame("walk-00-alone")
 
         var theirs = CigDesign()
-        theirs.title = "Quiet Sparrow"
+        theirs.title = "Quiet Finch"
         theirs.body = Color(red: 0.93, green: 0.94, blue: 0.96)
         theirs.filter = Color(red: 0.88, green: 0.82, blue: 0.62)
         theirs.glow = Color(red: 1, green: 0.38, blue: 0.06)
@@ -1523,7 +1523,7 @@ final class LiveViewTests: XCTestCase {
         let alone = try frame("noroom-alone")
 
         var theirs = CigDesign()
-        theirs.title = "Quiet Sparrow"
+        theirs.title = "Quiet Finch"
         theirs.body = Color(red: 0.93, green: 0.94, blue: 0.96)
         theirs.filter = Color(red: 0.88, green: 0.82, blue: 0.62)
         theirs.glow = Color(red: 1, green: 0.38, blue: 0.06)
@@ -1609,7 +1609,7 @@ final class LiveViewTests: XCTestCase {
         // Somebody takes your chair.
         await repository.reachOut(design: design)
         let mine = try XCTUnwrap(repository.company.openWait)
-        try await service.pairWith(id: mine.id, partnerName: "Paper Kestrel",
+        try await service.pairWith(id: mine.id, partnerName: "Papery Kestrel",
                                    partnerDesign: design, partnerCountry: "JP",
                                    partnerTzOffset: 32400, litAt: .now)
         try await settle(1.0)
@@ -1620,7 +1620,7 @@ final class LiveViewTests: XCTestCase {
 
         // And then you light somebody.
         var sparrow = CigDesign()
-        sparrow.title = "Quiet Sparrow"
+        sparrow.title = "Quiet Finch"
         let theirs = BreakAsk.opening(uid: "a-stranger", design: sparrow)
         try await service.openAsk(theirs)
         try await settle(0.3)

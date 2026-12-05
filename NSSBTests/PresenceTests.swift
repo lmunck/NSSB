@@ -248,8 +248,8 @@ final class PresenceTests: XCTestCase {
         let original = BreakCompany(beside: [
             BreakCompany.Companion(
                 id: "wait-id",
-                name: "Paper Kestrel",
-                design: CigDesign(title: "Paper Kestrel",
+                name: "Papery Kestrel",
+                design: CigDesign(title: "Papery Kestrel",
                                   glow: Color(red: 1, green: 0.2, blue: 0)),
                 startedAt: lit,
                 onLeft: true
@@ -268,10 +268,10 @@ final class PresenceTests: XCTestCase {
         
         let them = try XCTUnwrap(back.beside.first)
         XCTAssertEqual(them.id, "wait-id")
-        XCTAssertEqual(them.name, "Paper Kestrel")
+        XCTAssertEqual(them.name, "Papery Kestrel")
         XCTAssertEqual(them.onLeft, true)
         XCTAssertEqual(them.startedAt.timeIntervalSince1970, lit.timeIntervalSince1970, accuracy: 0.001)
-        XCTAssertEqual(them.design.title, "Paper Kestrel")
+        XCTAssertEqual(them.design.title, "Papery Kestrel")
         
         let glow = them.design.glow.codable
         let sent = original.beside[0].design.glow.codable
@@ -322,7 +322,7 @@ final class PresenceTests: XCTestCase {
     /// and the phone keys its own views on the same field.
     func testACompanionWithNoIdIsDropped() throws {
         let json = """
-        {"beside": [{"name": "Paper Kestrel"}, {"id": "real", "name": "Charcoal Gull"}]}
+        {"beside": [{"name": "Papery Kestrel"}, {"id": "real", "name": "Charcoal Gull"}]}
         """
         let back = try XCTUnwrap(BreakCompany(payload: Data(json.utf8)))
         
