@@ -72,9 +72,11 @@ struct ContentView: View {
                 // Background view
                 Color.black.edgesIgnoringSafeArea(.all)
                 
-                // Everyone else who is out here, standing behind you. Empty
-                // unless a break is running, because the listener is only
-                // attached for the length of a cigarette.
+                // Everyone else who is out here, standing behind you as dots
+                // the colour of their own embers. Populated whenever the app
+                // is open, not only while your own cigarette is burning - so
+                // an empty background means the place is empty, which is the
+                // only thing it should ever have meant.
                 CourtyardView(
                     // Whoever is over here beside you is not standing out
                     // there as well. They were drawn in both places at
@@ -246,6 +248,13 @@ struct ContentView: View {
                    current.contains(where: { $0.id == selected.id }) == false {
                     withAnimation(.easeInOut(duration: 0.3)) { selectedOther = nil }
                 }
+
+                // The wrist shows the same room. It cannot reach Firestore
+                // itself, so this is the only way the dots get there - and
+                // the empty case matters as much as the full one, because
+                // this is also what clears a courtyard the watch is still
+                // showing after everybody has gone in.
+                model.tellWatchWhoIsOutThere(current)
             }
             .onChange(of: presence.company) { _, state in
                 

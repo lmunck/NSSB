@@ -100,9 +100,13 @@ final class PresenceRepository: ObservableObject {
     @AppStorage("presence.liveBreakId") private var storedBreakId: String = ""
     @AppStorage("presence.liveBreakStart") private var storedBreakStart: Double = 0
     
-    /// Cap from the proposal: enough to fill a courtyard, few enough that a
-    /// five-minute break is a handful of reads rather than a bill.
-    private let courtyardLimit = 20
+    /// Enough to fill a courtyard, few enough that sitting on the screen is
+    /// a handful of reads rather than a bill.
+    ///
+    /// It lives on `Courtyard` now rather than here, because the number of
+    /// people fetched and the number drawn have to agree and the drawing
+    /// happens on both devices. See `Courtyard.fetchLimit`.
+    private var courtyardLimit: Int { Courtyard.fetchLimit }
     
     /// How many embers to pull in, and how far back to look for them.
     private let echoLimit = 4
@@ -184,14 +188,16 @@ final class PresenceRepository: ObservableObject {
     
     /// Everyone except you.
     ///
-    /// While a break is running the courtyard listener is attached, so the
-    /// live list is both cheaper and more current than the aggregation - and
-    /// using it keeps the screen honest. Reading "quiet out here right now"
-    /// with a stranger's cigarette visibly burning behind it is worse than
-    /// either message alone.
+    /// Taken from the courtyard itself whenever the listener has spoken,
+    /// which is now any time the app is open rather than only while a break
+    /// is running. The live list is both cheaper and more current than the
+    /// aggregation, and using it keeps the screen honest: reading "quiet out
+    /// here right now" with somebody's dot visibly glowing behind it is
+    /// worse than either message alone.
     ///
-    /// Outside a break there is no listener, so the periodic count stands in.
-    /// It excludes your own document, because "1 other" when that one is
+    /// The periodic count is still here, and still needed, for the gap
+    /// between launching the app and the first snapshot arriving. It
+    /// excludes your own document, because "1 other" when that one is
     /// yourself reads as a lie.
     /// An attached listener that has not spoken yet is not an empty
     /// courtyard. Without this the count flips to "quiet out here right now"
@@ -201,9 +207,8 @@ final class PresenceRepository: ObservableObject {
 
     var othersCount: Int? {
 
-        if publishedBreak != nil {
-            guard courtyardSeen else { return nil }
-            
+        if courtyardSeen {
+
             // Everybody out here, not everybody lit. Somebody standing
             // right there asking is present - they just have not got their
             // cigarette going yet - and counting only embers put "quiet out
@@ -264,6 +269,11 @@ final class PresenceRepository: ObservableObject {
             self.uid = try await service.signIn()
             Log.presence.debug("Presence - signed in anonymously")
             await refreshCount()
+
+            // The courtyard is populated from the moment the app is open,
+            // which is the first thing anybody expects of it and was not
+            // true for a long time.
+            await enterCourtyard()
         } catch {
             // Firebase's own message for most auth failures is "An internal
             // error has occurred, print and inspect the error details" - the
@@ -274,6 +284,81 @@ final class PresenceRepository: ObservableObject {
                 Log.presence.debug("Presence -   \(key): \(value)")
             }
         }
+    }
+
+    /// Whether the courtyard listener is attached.
+    ///
+    /// Not a question the service can answer, and asking it twice must be
+    /// harmless: coming back to the app fires both the scene phase and,
+    /// at launch, the sign-in that ends in here.
+    private var watchingCourtyard = false
+
+    /// Start watching the courtyard, because the app is open.
+    ///
+    /// This used to happen in `breakStarted` and end in `breakEnded`, so the
+    /// courtyard existed only for the five minutes your own cigarette was
+    /// burning. Every other minute the app was open it drew an empty
+    /// background - which read as "nobody is out here" when what it meant
+    /// was "nobody is looking". The listener's life is the app's foreground
+    /// now, and lighting up changes nothing about it.
+    ///
+    /// Idempotent, and silent before sign-in. Without a uid the service
+    /// cannot recognise your own document in the query results, so a break
+    /// of your own would be drawn twice: once in your hand and once as a
+    /// stranger standing behind you.
+    func enterCourtyard() async {
+
+        guard uid != nil else {
+            Log.presence.debug("Presence - courtyard: not signed in yet, not listening")
+            return
+        }
+
+        guard watchingCourtyard == false else { return }
+        watchingCourtyard = true
+
+        // One read, and only on the way in. An ember is not news.
+        await loadEchoes()
+
+        service.observeCourtyard(limit: courtyardLimit) { [weak self] others in
+            Task { @MainActor in
+                self?.courtyard = others
+                self?.courtyardSeen = true
+
+                if others.isEmpty {
+                    Log.presence.debug("Presence - courtyard: nobody else out there")
+                } else {
+                    let who = others.map {
+                        "\($0.name) (\($0.country ?? "--"), \($0.daylight().rawValue), \(Int($0.progress() * 100))% burnt)"
+                    }
+                    Log.presence.debug("Presence - courtyard: \(others.count) other(s) - \(who.joined(separator: ", "))")
+                }
+            }
+        }
+    }
+
+    /// Stop watching, because the app went away.
+    ///
+    /// A listener left attached in the background is a bill for a screen
+    /// nobody is looking at, and the courtyard it would be maintaining is
+    /// one that will be replaced by a fresh snapshot the moment the app
+    /// comes back anyway.
+    ///
+    /// The crowd is dropped rather than kept, for the reason the rest of
+    /// this layer drops things: a courtyard held over from an hour ago is a
+    /// list of people who are no longer out there, and nothing on screen
+    /// should ever claim somebody is present who is not. Your own break is
+    /// untouched - that is a document, not a view, and it outlives this.
+    func leaveCourtyard() {
+
+        guard watchingCourtyard else { return }
+        watchingCourtyard = false
+
+        service.stopObservingCourtyard()
+        self.courtyard = []
+        self.courtyardSeen = false
+        self.echoes = []
+
+        Log.presence.debug("Presence - courtyard: stopped listening, app is away")
     }
     
     /// A break began, or an already-running one was found at launch.
@@ -330,24 +415,16 @@ final class PresenceRepository: ObservableObject {
             }
             
             await refreshCount()
-            await loadEchoes()
-            
-            service.observeCourtyard(limit: courtyardLimit) { [weak self] others in
-                Task { @MainActor in
-                    self?.courtyard = others
-                    self?.courtyardSeen = true
-                    
-                    if others.isEmpty {
-                        Log.presence.debug("Presence - courtyard: nobody else out there")
-                    } else {
-                        let who = others.map {
-                            "\($0.name) (\($0.country ?? "--"), \($0.daylight().rawValue), \(Int($0.progress() * 100))% burnt)"
-                        }
-                        Log.presence.debug("Presence - courtyard: \(others.count) other(s) - \(who.joined(separator: ", "))")
-                    }
-                }
-            }
-            
+
+            // The courtyard listener is not attached here any more - it
+            // belongs to the app being open, not to your cigarette being
+            // lit, and by this point it is already running. Lighting up
+            // changes only one thing about it: your own document now comes
+            // back in the query, and the service drops it by recomputing
+            // your owner hash, which works whether or not you were already
+            // listening when you lit.
+            await enterCourtyard()
+
             // Your cigarette is lit, so you are now somebody who can answer.
             service.observeAsks(limit: askLimit) { [weak self] asks in
                 Task { @MainActor in
@@ -360,17 +437,21 @@ final class PresenceRepository: ObservableObject {
         }
     }
     
-    /// The cigarette went out, or the break was cancelled. Everything ends
-    /// when the cigarette does: the document goes, the listener detaches, and
-    /// the courtyard is dropped rather than kept around to look at.
+    /// The cigarette went out, or the break was cancelled.
+    ///
+    /// Your own document goes, and so does everything that only made sense
+    /// while you were holding a lit cigarette: the asks you could have
+    /// answered, the light you were giving, the chairs you could have taken.
+    ///
+    /// The courtyard itself stays. It is not yours and it did not end - those
+    /// people are still out there, and the app is still open and still
+    /// looking at them. Tearing the listener down here is what used to make
+    /// the courtyard empty itself the moment your break finished, which is
+    /// the one moment you are most likely to still be looking at the screen.
     func breakEnded() async {
-        
-        service.stopObservingCourtyard()
+
         service.stopObservingAsks()
         service.stopObservingWaits()
-        self.courtyard = []
-        self.courtyardSeen = false
-        self.echoes = []
         self.offers = []
         self.giving = nil
         self.waiting = []
