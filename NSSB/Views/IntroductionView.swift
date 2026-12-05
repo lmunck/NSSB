@@ -15,6 +15,13 @@
 // Four cards on the black, over a cigarette you can just about see. No
 // illustrations, no phone mockups, nothing to swipe: the app is one tall
 // cigarette on a dark screen, and this has to read like the rest of it.
+//
+// And it has to sound like the rest of it. The first version of these words
+// explained the courtyard accurately and in earnest, and the owner threw it
+// out on 2026-12-05: the info panel is deadpan about capillaries and surgeon
+// generals, and an introduction that reads like a privacy notice belongs to
+// a different app. Every fact is still on the cards. It just is not allowed
+// to be solemn about it.
 
 import SwiftUI
 
@@ -43,9 +50,10 @@ enum CourtyardIntroduction {
             id: 0,
             title: "A break without the cigarette",
             body: """
-            Tap yours and it burns for five minutes. Step outside, get some \
-            air, think about something that is not work. Nothing is lit and \
-            nothing is inhaled. The break was always the point.
+            Tap the cigarette and it burns for five minutes. Go outside. \
+            Stare at a wall, a pigeon, or the middle distance. Nothing is \
+            lit and nothing is inhaled, which your capillaries have asked \
+            us to mention. The smoking was never the good part anyway.
             """
         ),
 
@@ -53,11 +61,11 @@ enum CourtyardIntroduction {
             id: 1,
             title: "You are not out here alone",
             body: """
-            Everybody whose cigarette is burning right now is out here \
-            too, standing behind yours as a dot the colour of their ember. \
+            Those dots are other people not smoking, right now, somewhere. \
             Tap one for the name they rolled and whether it is day or \
-            night where they are. That is all of it: no chat, and no way \
-            to reach anybody.
+            night where they are. That is the whole acquaintance: no chat, \
+            no profiles, no remarks about the weather. Exactly as sociable \
+            as a smoke break should be.
             """
         ),
 
@@ -66,10 +74,9 @@ enum CourtyardIntroduction {
             title: "Got a light?",
             body: """
             Before you light up, you can ask. The ask goes to the whole \
-            courtyard and never to one person, so nobody is singled out and \
-            nobody has to turn anybody down. Whoever answers first walks \
-            over and lights yours. If nobody does, you light your own, \
-            which is what happens most times outside anyway.
+            courtyard and never to one person, so nobody has to pat their \
+            pockets and apologise. Whoever answers first wanders over and \
+            lights yours. If nobody does, you light your own, like an adult.
             """
         ),
 
@@ -77,10 +84,11 @@ enum CourtyardIntroduction {
             id: 3,
             title: "Be the one who answers",
             body: """
-            While you are lit, anybody out there holding an unlit cigarette \
-            is asking. Tap them and they get a light; it takes nothing off \
-            your own. When your cigarette goes out, so does your dot, \
-            and nothing is kept about who you stood next to.
+            While yours is lit, anybody out there holding an unlit one is \
+            hoping. Tap them and they get a light. It costs you nothing, \
+            which is the going rate. When your cigarette goes out so does \
+            your dot, and nothing is kept about who you stood next to. \
+            Very discreet. Now back to work.
             """
         )
     ]
