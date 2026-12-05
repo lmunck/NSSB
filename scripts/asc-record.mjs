@@ -127,10 +127,16 @@ const review = await get(`/v1/appStoreVersions/${id}/appStoreReviewDetail`);
 if (review.data) {
   const a = review.data.attributes;
   const contact = ['contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail'];
-  // All-null here is normal and is not a submission blocker: 1.0, 1.2 and 1.3
-  // all shipped with exactly this, so the contact is inherited from the
-  // account rather than stored per version. Checked 2026-12-05.
-  console.log(`REVIEW CONTACT: ${contact.every(f => a[f] === null) ? 'inherited from the account (all null, as on every shipped version)' : 'set on this version'}`);
+  // All-null here IS a submission blocker. This comment used to say the
+  // opposite - that 1.0, 1.2 and 1.3 "all shipped with exactly this", so the
+  // contact must be inherited from the account. Why the shipped versions
+  // read as null is not known; what is known is that it proves nothing
+  // about a new one. Adding 2.0 to a draft submission on 2026-12-05 was
+  // refused for all four fields by name, and the notes cannot be saved
+  // without them either.
+  const missing = contact.filter(f => a[f] === null);
+  console.log(`REVIEW CONTACT: ${missing.length ? `MISSING ${missing.join(', ')} - required before submitting` : 'set on this version'}`);
+  console.log(`REVIEW NOTES: ${a.notes ? `${a.notes.length} chars` : 'none'}`);
 }
 
 for (const loc of (await get(`/v1/appStoreVersions/${id}/appStoreVersionLocalizations?limit=50`)).data ?? []) {

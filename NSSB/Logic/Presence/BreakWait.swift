@@ -80,7 +80,10 @@ extension BreakWait {
         shareCountry: Bool = true
     ) -> BreakWait {
         
-        BreakWait(
+        // Never the title as it stands - see `courtyardName(for:)`.
+        let design = design.forCourtyard
+        
+        return BreakWait(
             id: id,
             waiterHash: BreakOwner.hash(uid: uid, breakId: id),
             createdAt: createdAt,

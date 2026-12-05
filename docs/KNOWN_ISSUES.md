@@ -1,10 +1,10 @@
 # Known issues
 
-Six. **Nothing here stops the app working**, and one of them stands between
+Six. **Nothing here stops the app working**, and two of them stand between
 it and other people's phones: three are limits to live with, one is a corner
 nobody has checked, one came out of a readiness survey on 2026-11-27 and is
-about shipping rather than about the code, and one came out of tapping through
-the introduction on 2026-11-30, which is the first time anybody had.
+about shipping rather than about the code, and one is a domain that stopped
+answering, found on 2026-12-05 while 2.0 was being made ready for review.
 
 The watch path is no longer among them: background sync, the complication
 installing, rendering, counting down through a real break and rolling the count
@@ -19,11 +19,22 @@ under `demo-` project ids, landed 2026-12-04 in #18 — `DEVELOPMENT.md` →
 called "Rules tests (not set up)", which no longer exists under that name, so
 anyone following the old entry would have found the opposite of what it said.
 
-The courtyard is explained now, which closes the entry that said nothing
-explained it: `NSSB/Views/IntroductionView.swift` is four cards shown once on
-first launch. Once, and only once — see entry 6. This paragraph used to end
-"and the info panel has a line that puts them back up", which was never true of
-any build.
+The introduction is gone, and both of its entries with it. Four cards shown
+once on first launch arrived in #14 to close an entry that said nothing
+explained the courtyard. The owner read them on 2026-12-05 and found them too
+serious for an app whose info panel talks about surgeon generals, read a
+rewrite the same day and found that no better, and had the whole thing taken
+out. `IntroductionView.swift`, the line in the info panel that put the cards
+back up, their three tests and the sentence about them in the App Store's
+"What's New" all went together. What explains the courtyard is three
+paragraphs in the info panel, and **that is a decision, not a gap** - don't
+re-open "nothing explains the courtyard on first launch" as a finding, and
+don't write another introduction without being asked for one.
+
+The entry this replaces, "No way back to the introduction", had been out of
+date since 3560ad8 in any case: the way back was written, and it was tapped
+and seen to work on 2026-12-05, a few hours before there was nothing to go
+back to.
 
 The inline label came off the list by being measured rather than looked at. `"12
 non-smoking breaks"` needs roughly 155-180pt with its symbol, and a 40mm watch
@@ -53,7 +64,7 @@ carry to somebody who cannot see it. Don't re-open it as a finding.
 | 3 | One warning on CI, not ours | nothing |
 | 4 | Watch sync between simulators | a check |
 | 5 | App Check is not enforced | a console switch |
-| 6 | No way back to the introduction | a decision, then a line |
+| 6 | `nulkommafire.com` does not resolve | the DNS zone back, or other addresses |
 
 ---
 
@@ -96,9 +107,9 @@ simulator pair. Application context may still get through. Nobody has checked.
 ## Before other people have it
 
 Two. The first came out of reading the project through on 2026-11-27 with the
-question "could this go to testers tomorrow", and is not a bug. The second came
-out of tapping through the introduction on 2026-11-30: a way back to it that
-three documents described and nobody had written.
+question "could this go to testers tomorrow", and is not a bug. The second is
+not in the repository at all, and came out of opening the App Store record's
+own links on 2026-12-05.
 
 ### 5. App Check is not enforced
 
@@ -124,36 +135,33 @@ that bounded — durations capped, impersonation blocked by a per-break
 the worst case is junk documents and the bill for them rather than anything
 lost.
 
-### 6. There is no way back to the introduction
+### 6. `nulkommafire.com` does not resolve
 
-Three places said the info panel could put the four cards up again: the commit
-that added them, the paragraph at the top of this file, and pull request #14.
-No such line was ever written. `introducing` is set true in exactly one place,
-`ContentView`'s `.onAppear`, behind `introductionSeen == false`, and
-`IntroductionView(` is constructed only there, in its own preview, and in the
-render test. There is no second path.
+The app's info panel ends "I can be reached at nssb@nulkommafire.com", and the
+App Store record gives `https://nulkommafire.com/app-privacy-policy/` as its
+privacy policy and `https://nulkommafire.com/` as both its support and its
+marketing page. On 2026-12-05 none of them could be reached, and mail to that
+address has nowhere to go.
 
-So somebody who taps "skip" on the first card never sees it again — which is
-precisely what the argument for putting a line in the info panel said must not
-happen, since skipping whatever appears before you have touched an app is what
-most people do. The argument was right, and was written down as though it had
-been acted on.
+The domain is not lost. It is still registered (created 2019, renewed
+2026-11-28, expires 2027-11-27) and still delegated to `ns1`-`ns3.simply.com`,
+but those servers answer `REFUSED` for it while answering normally for
+`lmunck.com`, so the zone is gone at the host. A validating resolver makes it
+`SERVFAIL` rather than a plain failure, because the registry still publishes a
+DS record for a zone nobody is signing.
 
-**Found by tapping through it on 2026-11-30**, on an iPhone 18 Pro simulator,
-the first time anybody had used the cards rather than photographed them.
-Everything else about them works: all four advance on a tap anywhere, the
-headings hold their line between a long card and a short one, "skip" leaves at
-once, the last card says "light one up" and lands on the cigarette, and
-`courtyard.introductionSeen` survives a relaunch after a skip.
+Two ways out, and which is the owner's to choose: put the zone back at the
+host, which mends the app, the record and the mail in one go and needs no
+build; or move all three to `lmunck.com`, which already serves the share links
+at `nssb.lmunck.com`, and that needs the address in
+`NSSB/Views/InfoView.swift` changed and a new build as well as the three URLs
+on the record.
 
-Fixing it is a line in the info panel and an `introducing = true`. It is listed
-here rather than done because shipping 2.0 without it is a decision somebody
-can reasonably make: everybody is shown the introduction once, and the info
-panel explains the courtyard in prose a little further down.
-
-The commit message is left standing. History is not rewritten here, and a
-commit that describes an intention accurately is not improved by being edited
-to describe the outcome.
+It is here rather than fixed because neither is something a session can do,
+and because the first is the better one. **A privacy policy URL that does not
+load is a rejection**, so this one does stand between 2.0 and review -
+`docs/APP_STORE_2_0.md` has it as item 5 of what is left. Whichever page ends
+up there also has to mention Firebase, which the 2024 policy had no reason to.
 
 ### One small one that is not worth an entry
 
@@ -196,18 +204,18 @@ complication looks identical to the one already installed and is never replaced.
 The old copy keeps working, which is what makes this so slow to spot. Restarting
 the watch does not help.
 
-It is `2.0 (1)` as of 2026-12-01, for the iOS app, the watch app and
+It is `2.0 (2)` as of 2026-12-05, for the iOS app, the watch app and
 `NSSBComplications` together — App Store Connect wants the embedded watch app
 and its extension to agree, so they move as a set and `NSSBTests` keeps its
 own. Raise the build number again whenever a build is meant to land on a watch
 through the iPhone's Watch app; build numbers only have to be unique within a
-version, which is why this one went back to `(1)`.
+version, which is why 2.0 started again at `(1)` on 2026-12-01. That build
+is on App Store Connect and is not the one to ship: `(2)` is everything since.
 
 **It was `1.3 (2)` until 2026-12-01, and 1.3 was the wrong number to carry.**
 1.3 went on the App Store on 2024-11-16 and the last build uploaded for it was
 `1.3 (1)` on 2024-11-10, so Apple had closed that version to new builds over a
-year before the courtyard, the complication, the reminders and the introduction
-were written. All of that work sat in the repository labelled as the version
+year before the courtyard, the complication and the reminders were written. All of that work sat in the repository labelled as the version
 already on sale. **The repository has no tags and nothing local records what
 shipped**, so `MARKETING_VERSION` is not evidence: ask App Store Connect
 (`xcrun altool --list-apps`, or `/v1/apps/<id>/appStoreVersions`) before

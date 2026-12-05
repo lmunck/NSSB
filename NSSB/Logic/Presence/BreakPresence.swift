@@ -158,7 +158,10 @@ extension BreakPresence {
         shareCountry: Bool = true
     ) -> BreakPresence {
         
-        BreakPresence(
+        // Never the title as it stands - see `courtyardName(for:)`.
+        let design = design.forCourtyard
+        
+        return BreakPresence(
             id: id,
             ownerHash: BreakOwner.hash(uid: uid, breakId: id),
             startedAt: startedAt,
