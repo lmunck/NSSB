@@ -32,6 +32,7 @@ Several sessions may be open on this repo at once, and in November 2026 two of t
 - **The complication compiles a subset of `/Shared`** (see `docs/ARCHITECTURE.md`). If one of those files starts referencing something new, add that file to `NSSBComplications` too, or the extension stops building.
 - **Logging:** `Log.<channel>.debug/error` (`Shared/Logic/Log.swift`), not `print`, in app code. Tests may print.
 - **Firestore:** never conclude a write worked because the app looked happy. Read back from the server (`DEVELOPMENT.md`). The live checks run only with `TEST_RUNNER_NSSB_LIVE=1`, and CI never sets it.
+- **App Store Connect is the same: read it back, and the live listing is not it.** An unreleased version record is invisible on the App Store, and the public `itunes.apple.com/lookup` omits the subtitle and serves only the legacy screenshot sets — on 2026-12-05 that produced two confident, wrong corrections to `docs/APP_STORE_2_0.md`. Run `scripts/asc-record.mjs` (needs an API key and `ASC_ISSUER`; its header says where) and correct the document when they disagree.
 - **Don't skip or loosen a test to get green.** A test that passes locally and fails on CI is usually telling you something true about timing. The film test failed about half of all CI runs until `VisitorCigaretteView.pace` let it stretch the journey it photographs, rather than its thresholds being lowered to match the runner (`DEVELOPMENT.md` → "A journey has to outlast the camera").
 
 ## Where things are
@@ -49,4 +50,5 @@ Several sessions may be open on this repo at once, and in November 2026 two of t
 | Names | `Shared/Logic/CigNamer.swift` |
 | First-run introduction | `NSSB/Views/IntroductionView.swift` |
 | Watch complication | `NSSBComplications/NSSBComplications.swift`, `Shared/Logic/SharedContainer.swift` |
+| What is actually on the App Store record | `scripts/asc-record.mjs`, `docs/APP_STORE_2_0.md` |
 | Logging channels | `Shared/Logic/Log.swift` |

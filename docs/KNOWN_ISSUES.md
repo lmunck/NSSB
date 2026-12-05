@@ -1,7 +1,7 @@
 # Known issues
 
-Seven. **Nothing here stops the app working**, and one of them stands between
-it and other people's phones: three are limits to live with, two are corners
+Six. **Nothing here stops the app working**, and one of them stands between
+it and other people's phones: three are limits to live with, one is a corner
 nobody has checked, one came out of a readiness survey on 2026-11-27 and is
 about shipping rather than about the code, and one came out of tapping through
 the introduction on 2026-11-30, which is the first time anybody had.
@@ -12,9 +12,16 @@ over at the end are all verified on hardware (2026-11-21 to 2026-11-24). Those
 entries are deleted rather than kept as history — `git log docs/KNOWN_ISSUES.md`
 has the record if it is ever wanted.
 
+The Firestore rules are tested now, which closes the entry that said they were
+not. `firebase/` is a Node project with 108 cases running against the emulator
+under `demo-` project ids, landed 2026-12-04 in #18 — `DEVELOPMENT.md` →
+"Rules tests" has how to run it. The entry it replaced pointed at a section
+called "Rules tests (not set up)", which no longer exists under that name, so
+anyone following the old entry would have found the opposite of what it said.
+
 The courtyard is explained now, which closes the entry that said nothing
 explained it: `NSSB/Views/IntroductionView.swift` is four cards shown once on
-first launch. Once, and only once — see entry 7. This paragraph used to end
+first launch. Once, and only once — see entry 6. This paragraph used to end
 "and the info panel has a line that puts them back up", which was never true of
 any build.
 
@@ -45,9 +52,8 @@ carry to somebody who cannot see it. Don't re-open it as a finding.
 | 2 | `breaks` can only grow | nothing |
 | 3 | One warning on CI, not ours | nothing |
 | 4 | Watch sync between simulators | a check |
-| 5 | Firestore rules untested | a test suite |
-| 6 | App Check is not enforced | a console switch |
-| 7 | No way back to the introduction | a decision, then a line |
+| 5 | App Check is not enforced | a console switch |
+| 6 | No way back to the introduction | a decision, then a line |
 
 ---
 
@@ -85,10 +91,6 @@ without warnings of its own is now true rather than nearly true.
 `DEVELOPMENT.md` says `isReachable` can stay false on a paired, connected
 simulator pair. Application context may still get through. Nobody has checked.
 
-### 5. Firestore rules have no automated tests
-
-See `DEVELOPMENT.md` → "Rules tests (not set up)".
-
 ---
 
 ## Before other people have it
@@ -98,7 +100,7 @@ question "could this go to testers tomorrow", and is not a bug. The second came
 out of tapping through the introduction on 2026-11-30: a way back to it that
 three documents described and nobody had written.
 
-### 6. App Check is not enforced
+### 5. App Check is not enforced
 
 The client half is done: App Attest on device, the debug provider on a
 simulator, installed before `FirebaseApp.configure()`. **It changes nothing
@@ -122,7 +124,7 @@ that bounded — durations capped, impersonation blocked by a per-break
 the worst case is junk documents and the bill for them rather than anything
 lost.
 
-### 7. There is no way back to the introduction
+### 6. There is no way back to the introduction
 
 Three places said the info panel could put the four cards up again: the commit
 that added them, the paragraph at the top of this file, and pull request #14.
@@ -249,7 +251,8 @@ first, or bumping the build number.
 ## Trap: don't trust the watch face picker
 
 A complication that is missing and one that never registered look the same there,
-and it is listed under the app name (**NSSB**), not under "Non-Smoking Breaks".
+and it is listed under the app name (**NSSB**), not under "Non-Smoking Smoke
+Breaks", which is what the App Store calls it.
 On a simulator, ask watchOS directly:
 
 ```
