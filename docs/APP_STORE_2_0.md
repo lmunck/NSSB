@@ -18,7 +18,10 @@ Five things, and none of them can be done from a session. The first three are
 App Store Connect's own answer: on 2026-12-05 the 2.0 version was added to a
 draft submission through the API (`POST /v1/reviewSubmissionItems`), which is
 refused with a list of everything missing. That is a better readiness check
-than any amount of reading, and the draft was cancelled afterwards.
+than any amount of reading. The draft is still there, empty and unsubmitted
+(`reviewSubmissions/e5bed1b4`, state `READY_FOR_REVIEW`, which is App Store
+Connect's name for "not sent yet"): it refuses to cancel a submission that was
+never submitted, and **Add for Review** will fill the same one.
 
 1. **Upload build `2.0 (2)` and attach it.** `2.0 (1)` is on the record's
    account but predates #19 and everything in the pull request this document
