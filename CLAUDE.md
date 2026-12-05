@@ -30,6 +30,7 @@ Several sessions may be open on this repo at once, and in November 2026 two of t
 - **`lastUpdate` means when it changed, not when it was sent.** Leave stamping to `NonSmokingData.touch(ifChangedFrom:)` in the stores' `didSet`. Don't set it at send time.
 - **Phone and watch stores are parallel.** A sync fix in `WCSessionPhone` almost always belongs in `WCSessionWatch` too.
 - **The complication compiles a subset of `/Shared`** (see `docs/ARCHITECTURE.md`). If one of those files starts referencing something new, add that file to `NSSBComplications` too, or the extension stops building.
+- **Words the user reads are the owner's call.** The first-run introduction went through two sets of words on 2026-12-05: the original, which the owner found too serious, and a rewrite in the voice of the info panel (`NSSB/Views/InfoView.swift`), which they found no better. It was then removed altogether, and a view, three tests, four documents and a sentence of the App Store's "What's New" went with it. Show the owner the words before building anything on top of them.
 - **Logging:** `Log.<channel>.debug/error` (`Shared/Logic/Log.swift`), not `print`, in app code. Tests may print.
 - **Firestore:** never conclude a write worked because the app looked happy. Read back from the server (`DEVELOPMENT.md`). The live checks run only with `TEST_RUNNER_NSSB_LIVE=1`, and CI never sets it.
 - **App Store Connect is the same: read it back, and the live listing is not it.** An unreleased version record is invisible on the App Store, and the public `itunes.apple.com/lookup` omits the subtitle and serves only the legacy screenshot sets — on 2026-12-05 that produced two confident, wrong corrections to `docs/APP_STORE_2_0.md`. Run `scripts/asc-record.mjs` (needs an API key and `ASC_ISSUER`; its header says where) and correct the document when they disagree.
@@ -48,7 +49,8 @@ Several sessions may be open on this repo at once, and in November 2026 two of t
 | Where anybody stands in it, and the dot they are drawn as | `Shared/Models/BreakCompany.swift` (`Courtyard`), `Shared/CigaretteViews/CigaretteGlowDots.swift` (`CourtyardDot`) — shared because the watch draws the same room |
 | Reminders | `NSSB/Logic/ReminderRepository.swift`, `NSSB/Views/SettingsSubviews/ReminderView.swift` |
 | Names | `Shared/Logic/CigNamer.swift` |
-| First-run introduction | `NSSB/Views/IntroductionView.swift` |
 | Watch complication | `NSSBComplications/NSSBComplications.swift`, `Shared/Logic/SharedContainer.swift` |
 | What is actually on the App Store record | `scripts/asc-record.mjs`, `docs/APP_STORE_2_0.md` |
+| App Store screenshots | `scripts/seed-screenshots.py` (the numbers in them), `scripts/asc-screenshots.mjs` (putting them on the record) |
+| What a stranger is told your cigarette is called | `courtyardName(for:)` in `Shared/Logic/CigNamer.swift` |
 | Logging channels | `Shared/Logic/Log.swift` |

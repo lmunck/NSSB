@@ -1,55 +1,73 @@
 # App Store listing for 2.0
 
 Written 2026-12-02, the day build `2.0 (1)` was uploaded, as a proposal.
-**The copy was accepted and written to the 2.0 version record on 2026-12-03**;
-the assets were not, and are still 1.3's. See "What is on the record now".
+The copy was accepted and written to the 2.0 version record on 2026-12-03.
+**The assets were replaced on 2026-12-05**, the age rating was answered the
+same day, and App Store Connect was asked what it still wants: see "What
+stands between 2.0 and review", which is the part to read first.
 Nothing has been submitted for review. Requirements below were read from Apple's own pages
-on the day ([asset best practices](https://developer.apple.com/app-store/asset-best-practices/),
+on 2026-12-02 ([asset best practices](https://developer.apple.com/app-store/asset-best-practices/),
 [screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications),
 [app preview specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications))
 rather than from memory, because the required iPhone size has changed since 1.3
 went out.
 
-## The one thing that matters most
+## What stands between 2.0 and review
 
-**The 2.0 version record carries 1.3's metadata and assets.** So the product
-page for 2.0 is, right now, the product page for 1.3:
+Five things, and none of them can be done from a session. The first three are
+App Store Connect's own answer: on 2026-12-05 the 2.0 version was added to a
+draft submission through the API (`POST /v1/reviewSubmissionItems`), which is
+refused with a list of everything missing. That is a better readiness check
+than any amount of reading, and the draft was cancelled afterwards.
 
-| Asset set on the 2.0 record | Images | Captured on | Dated in the file name |
-|---|---|---|---|
-| `APP_IPHONE_67` | 4 | iPhone 16 Pro Max 6.9-inch | no |
-| `APP_IPHONE_65` | 4 | iPhone 14 Pro 6.1-inch | no |
-| `APP_IPAD_PRO_3GEN_129` | 4 | iPad Pro 12.9-inch (3rd generation) | no |
-| `APP_WATCH_ULTRA` | 4 | Apple Watch Ultra 2 49mm, via RocketSim | **2024-09-21** |
-| `APP_IPHONE_55` | 4 | iPhone 8 Plus | **2022-06-27** |
-| `APP_IPAD_PRO_129` | 4 | iPad Pro 12.9-inch (5th generation) | **2022-06-27** |
-| App previews: `IPHONE_65`, `IPHONE_67`, `IPAD_PRO_3GEN_129` | 1 video each | — | — |
+1. **Upload build `2.0 (2)` and attach it.** `2.0 (1)` is on the record's
+   account but predates #19 and everything in the pull request this document
+   was last changed in, so it is not the app the screenshots show. A signed
+   Release archive of `2.0 (2)` is in Xcode's Organizer, built from that pull
+   request's branch. *Distribute App → App Store Connect → Upload*, then pick
+   the build on the version page. It could not be uploaded from a session:
+   neither API key may use cloud-managed distribution certificates, and
+   `xcodebuild -exportArchive` says so in as many words.
+2. **Review contact.** First name, last name, phone (`+45 …`) and email are
+   required and all four are empty. `scripts/asc-record.mjs` used to say this
+   was normal. It is not.
+3. **Review notes.** Written, in "Notes for App Review" below, and not on the
+   record, because App Store Connect will not save notes without the contact.
+   Paste them in when filling in 2.
+4. **The privacy answers**, under App Privacy. Still 2024's, which describe an
+   app that talked to nobody. See "Privacy answers" below. They are published
+   the moment they are saved, for 1.3 as well, which is why nobody but the
+   owner should save them.
+5. **`nulkommafire.com` does not resolve.** It is the Privacy Policy URL, the
+   Support URL and the Marketing URL on the record, and both of the first two
+   are required and are opened by review. The domain is still registered
+   (created 2019, renewed 2026-11-28, expires 2027-11-27) but its DNS zone is
+   gone: all of `ns1`–`ns3.simply.com` answer `REFUSED` for it, while they
+   answer for `lmunck.com`, and a validating resolver returns `SERVFAIL`
+   because the registry still publishes a DS record for a zone that is not
+   there. Restore the zone at the host, or point the three URLs somewhere
+   that works. The same domain is the contact address in the app's info
+   panel - see `docs/KNOWN_ISSUES.md`.
 
-The two oldest sets are the 2022 launch screenshots, carried along since 1.0 on
-display sizes Apple no longer asks for, and they are the two the **public**
-lookup API happens to serve — which is how a session reading the live listing
-on 2026-12-05 concluded that every asset was from 2022. Three of the sets carry
-no date at all; `APP_IPHONE_67` cannot predate September 2024 because the
-device in its name did not exist before then, and the other two are named to
-the same pattern, so they are most likely the same batch.
+Then **Add for Review**, and **Submit**.
 
-None of that changes the conclusion, and the dates are worth having only so
-that nobody re-derives them from the wrong source. **Not one asset was made
-later than 2024**, and the courtyard, the complication, the reminders and the
-introduction were all written in November 2026, so none of them appears
-anywhere on the page. The "What's New" field read *"Small bug fixes. Primarily
-that it didn't properly save and load data when both Watch and iPhone apps were
-open at the same time."* — which is still exactly what the 1.3 record stores.
-The line Apple prepends on the live page about preparing the app for watchOS 27
-is the storefront's, not an edit to the record.
+What was done on 2026-12-05, so that nobody does it twice:
 
-That is a **guideline 2.3 (Accurate Metadata)** problem, not a polish problem.
-Shipping 2.0 with 1.3's screenshots means the product page does not depict the
-app being submitted.
-
-The copy half of that is fixed. **The assets are not**, and they are the half
-that cannot be fixed from here: every table row above is still showing 2022 or
-2024.
+- **Every screenshot replaced** with captures of 2.0, and the three display
+  sizes Apple no longer asks for dropped along with all three app previews,
+  which were films of 1.3. Each of the 24 pictures and 3 films removed has a
+  twin with the same checksum on the 1.3 record, which is on sale and was not
+  touched, so nothing was lost.
+- **Nine age-rating questions answered.** Apple's 2025 questionnaire added
+  them and they had never been answered, which blocks submission. None of the
+  existing answers was changed and the rating did not move. See "Age rating".
+- **Two things in the app a reviewer would have met**, fixed in the same pull
+  request: a typed cigarette name could reach strangers in the courtyard, and
+  the info panel was headed "v1.3 Update".
+- **The first-run introduction removed**, in the same pull request and by the
+  owner's decision, and its sentence taken out of "What's New". The archive in
+  the Organizer was built after that, so it is the app without it. No
+  screenshot showed a card, so the pictures did not have to be taken again.
 
 ## What is on the record now
 
@@ -57,7 +75,7 @@ Written to the 2.0 record on 2026-12-03 and read back from the server, not
 taken from the uploader's reply. **Re-read it with `scripts/asc-record.mjs`
 rather than trusting this table** — it needs an App Store Connect API key and
 the issuer ID, and its header says where both come from. Every row below was
-re-checked that way on 2026-12-05 and still held.
+read back that way on 2026-12-05, after the assets were replaced.
 
 The record was created at `2026-12-02T08:11:28-08:00` and build `2.0 (1)`
 landed at `08:57:11-08:00`, so the record came **first**, by forty-six minutes.
@@ -71,10 +89,20 @@ consequence is the same either way, since the metadata was inherited from 1.3.
 | Keywords | `appStoreVersionLocalizations/01744dab` | **Written** — 94 characters |
 | Promotional text | same | **Written** — 143 characters, was empty |
 | Description | same | **Written** — 6 paragraphs, 1068 characters |
-| What's New | same | **Written** — 638 characters |
-| Screenshots, 6 sets | same | **Still 1.3's** |
-| App previews, 3 sets | same | **Still 1.3's** |
-| Build `2.0 (1)` | the version record | **Not attached** — the build is `VALID` and waiting |
+| What's New | same | **Written** — 550 characters, one sentence shorter since 2026-12-05 |
+| Screenshots | same | **Replaced 2026-12-05** — 5 sets, 19 images, all `COMPLETE` |
+| App previews | same | **None** — 1.3's three removed, nothing put in their place |
+| Age rating | `ageRatingDeclarations/2b7b1610` | **Answered 2026-12-05** — still 17+ |
+| Review contact and notes | `appStoreReviewDetails/55d65b2f` | **Empty** — required |
+| Build | the version record | **Not attached** — `2.0 (2)` is not uploaded yet |
+
+| Screenshot set | Images | Pixels | Captured on |
+|---|---|---|---|
+| `APP_IPHONE_67` | 5 | 1320 × 2868 | iPhone 18 Pro Max |
+| `APP_IPHONE_61` | 5 | 1206 × 2622 | iPhone 18 Pro |
+| `APP_IPAD_PRO_3GEN_129` | 5 | 2064 × 2752 | iPad Pro 13-inch (M5) |
+| `APP_WATCH_ULTRA` | 2 | 422 × 514 | Apple Watch Ultra 4 |
+| `APP_WATCH_SERIES_10` | 2 | 416 × 496 | Apple Watch Series 12 (46mm) |
 
 Two things learned in the writing. **App Store Connect renders these fields as
 plain text**, so the `**bold**` lead-ins drafted below were stripped rather than
@@ -168,9 +196,11 @@ shipping a build. Written (143):
 >
 > **Reminders.** The app can nudge you at random times, if you'd rather not have
 > to remember.
->
-> And a short introduction the first time you open it, so the courtyard isn't a
-> mystery.
+
+It ended with a fifth paragraph until 2026-12-05: "And a short introduction the
+first time you open it, so the courtyard isn't a mystery." The introduction was
+removed from the app that day and the sentence from the record with it, read
+back at 550 characters.
 
 ### Description
 
@@ -218,32 +248,54 @@ with the core experience, then the new thing, then the payoff.
 Keep captions to one short line each, in the app's own typeface, in the top
 safe area, and localise them if the listing is ever localised.
 
-### Captured so far
+### What was actually taken
 
-`appstore-assets/iphone-6.3/` holds two real captures from an iPhone 18 Pro
-simulator at **1206 × 2622**, the exact required size: the cigarette unlit and
-the cigarette lit as "Olive Terrace". They are marked `RAW` because they are not
-submittable yet — see below.
+Five on each phone and the iPad, two on each watch, on 2026-12-05. They are
+plain captures with no caption laid over them: the table above is still the
+plan for a designed set, and a caption is a decision about typography that a
+session should not make for a listing. Plain captures are submittable, they
+show the app that is being submitted, and they can be replaced at any time
+before or after review.
 
-### Three things to fix before any capture is submittable
+| # | File | What it shows |
+|---|---|---|
+| 1 | `01-lit` | The cigarette about a quarter burned, named, the courtyard behind it |
+| 2 | `02-courtyard` | A stranger tapped: rolled name, flag, day or night |
+| 3 | `03-asking` | "got a light?" asked - "asking the courtyard", the bar draining |
+| 4 | `04-savings` | The score row as money: today, daily average, all time |
+| 5 | `05-designer` | Reminders, the price of a pack, and the designer |
 
-None of this is affected by the copy having been written: the assets on the
-record are untouched, and replacing them still needs these three fixed first.
+Three of the planned six are not there. **A light being given** needs a second
+person: the stand-in courtyard does not answer an ask, so the capture is of
+the asking. **The complication** cannot be put on a watch face from a session
+at all (`DEVELOPMENT.md` → "Looking at the views"), so the watch shows the
+app. And the lit cigarette and the scores ended up in the same picture.
 
-1. **The status bar.** `xcrun simctl status_bar <udid> override --time "09:41"
-   --batteryState charged --batteryLevel 100 --wifiMode active --wifiBars 3
-   --cellularMode active --cellularBars 4` cleans it up. It does **not** remove
-   the `◀ QuizWalk` back-breadcrumb, which is still visible in both captures;
-   that needs a launch from the Home screen rather than from another app.
-2. **The numbers are all zero.** `Today 0 / Daily average 0,0 / All time 0` is an
-   honest empty state and a poor advertisement. The counts come from saved data,
-   so a screenshot pass needs a seeded container — which is a decision, not a
-   detail, and it is in "Decisions" below.
-3. **The courtyard needs company.** An empty courtyard shows nothing. A capture
-   needs either a seeded presence state or a moment when strangers are genuinely
-   out.
+The three things that stood in the way on 2026-12-02 were settled like this:
+
+1. **The status bar** is overridden with `simctl status_bar`, and the app is
+   started with `simctl launch`, which leaves no `◀ QuizWalk` breadcrumb. The
+   clock reads `09.41` rather than `9:41` because the simulators are set to a
+   Danish region and the status bar follows the system, not the app. A watch
+   simulator refuses the override, so the watch pictures show the real time.
+2. **The numbers** are seeded: `scripts/seed-screenshots.py` writes about three
+   months of breaks into the simulator's saved file, 223 in all and three
+   today. That was decision 2 below, and it was taken.
+3. **The company** is `-NSSBCrowd 9`, the Debug-only stand-in courtyard. Nothing
+   in the pass reads or writes Firestore.
+
+To do it again: boot the simulator, install a Debug build, run the app once,
+seed, launch as the seeding script's header says, `xcrun simctl io <udid>
+screenshot`, strip the alpha channel (`simctl` writes one and App Store
+Connect refuses it, a few seconds after accepting the upload), and then
+`scripts/asc-screenshots.mjs <displayType> <folder>`. `appstore-assets/` is
+ignored by git on purpose; the record is where the pictures live.
 
 ## App preview: a 26-second loop
+
+**There is no preview on the 2.0 record.** The three it inherited showed 1.3
+and were removed on 2026-12-05. A preview is optional; what follows is still
+the plan for one, and Apple asks for it to be filmed on a real device.
 
 886 × 1920 portrait, no narration, music as texture only, nothing that depends
 on sound — previews autoplay muted and repeat, so the last frame has to meet the
@@ -273,18 +325,92 @@ are optional. Neither exists for this app. If a search result asset is absent,
 the previews and screenshots are used instead, which is a perfectly reasonable
 place to leave it for 2.0.
 
-## Decisions this needs
+## Notes for App Review
 
-1. **iPad.** `TARGETED_DEVICE_FAMILY = 1,2`, so the app ships to iPad and
-   App Store Connect requires iPad 13" screenshots. The 1.3 record has them.
-   Nobody in recent memory has run this on a 13" iPad, and a screenshot pass
-   would be the first look. The alternative is `TARGETED_DEVICE_FAMILY = 1`,
-   iPhone only, which drops the requirement and the iPad customers with it.
-2. **Seeded numbers.** Screenshots want plausible counts. Seeding a container is
-   normal practice and the app really does count breaks, but it is your listing
-   and your call.
-3. **The privacy questionnaire**, answered in 2024, still describes an app that
-   talked to nobody. 2.0 writes anonymous presence documents to Firestore.
-4. **Cigarette imagery** has passed review before, at 1.3 and earlier, so there
-   is precedent — but assets must read as 4+, and every screenshot here has a
-   cigarette in it.
+Not on the record yet - see item 3 at the top. Paste as they stand.
+
+```
+Non-Smoking Smoke Breaks is a five-minute break timer drawn as a cigarette. Nothing is smoked, sold or promoted: the point of the app is to take the break without the cigarette. The imagery is unchanged from versions 1.0 to 1.3.
+
+NO ACCOUNT
+There is no sign-in and nothing to log in to. No demo account is needed.
+
+NEW IN 2.0: THE COURTYARD
+While the app is open, other people who are on a break at that moment are drawn as coloured dots behind the cigarette. Tapping a dot shows a name, a country flag and whether it is day or night where they are.
+
+- Names are not typed. Each one is two words rolled from a fixed vocabulary built into the app (for example "Olive Terrace"). There is no text entry, chat, messaging, profile, photo or other user-generated content anywhere in the app, and no way to contact another user.
+- "got a light?" sends a fixed request to everybody currently on a break. Somebody can answer it with one tap. No text is exchanged.
+- This uses Firebase anonymous authentication and Cloud Firestore. A break is published as a short-lived document: the rolled name, a country code taken from the device's region setting, a time-zone offset, the cigarette's colours and the start and end time. It is not linked to the person and two breaks cannot be connected to each other. Finished breaks can stay visible as very faint dots for up to an hour and are then gone. No location services, no tracking, no advertising, no analytics.
+
+IF THE COURTYARD IS EMPTY WHEN YOU TEST
+It only shows people on a break right now, so at a quiet moment there may be no dots. To see it working with two devices:
+1. On device B, tap the cigarette to start a break. B appears as a dot on device A.
+2. On device A, tap "got a light?". A appears on device B as an unlit cigarette; tap it on B and A's cigarette is lit.
+
+APPLE WATCH
+The watch app starts and shows breaks and stays in step with the phone. The complication (listed as NSSB) shows today's breaks, or counts down while a break is running.
+
+OTHER
+Reminders are local notifications only. The minimum iOS version is now 17.0 (it was 16.0).
+```
+
+"No text entry" was not true until the pull request that added this section:
+a name typed in 1.x, or carried in a share link, went to the courtyard as it
+stood. `courtyardName(for:)` in `Shared/Logic/CigNamer.swift` is what makes
+the sentence safe to send, so `2.0 (1)` must not be the build it is sent with.
+
+## Age rating
+
+Written to the editable `appInfo` on 2026-12-05 and read back. These are the
+owner's declaration and were answered from the code, so **check them on the
+App Information page before submitting** - two are judgements.
+
+| Question | Answer | Why |
+|---|---|---|
+| Advertising | No | There is none |
+| Loot boxes | No | There is nothing to buy |
+| Parental controls | No | |
+| Age assurance | No | |
+| Guns or other weapons | None | |
+| Messaging and chat | No | An ask for a light is a fixed signal; no text can be sent |
+| Social media | No | **Judgement.** No profiles, posts, followers or feed, and nobody can be found again |
+| User-generated content | No | **Judgement.** Names come from the app's vocabulary and nothing is typed or uploaded. A cigarette's colours are the only thing a stranger sees that somebody chose |
+| Health or wellness topics | **Yes** | The listing's own keywords are `quit`, `nicotine` and `cravings`. Answering yes costs nothing at 17+; answering no and being disagreed with costs a rejection |
+
+Unchanged from 2024: alcohol, tobacco or drug references `FREQUENT_OR_INTENSE`,
+which is what makes it 17+, and everything else `NONE` or no.
+
+## Privacy answers
+
+Not available through the API, and saving them publishes them at once on the
+live page. What the 2024 answers have to stop saying is that nothing is
+collected. `Shared/PrivacyInfo.xcprivacy` already declares what the app's own
+code sends, and the questionnaire should agree with it:
+
+- **Other Data** - the presence document: a rolled name, a country code from
+  the region setting, a time-zone offset, colours, two timestamps. Used for
+  App Functionality, **not** linked to the user, **not** used for tracking.
+- **Identifiers → User ID** - the anonymous Firebase account. This is the one
+  the manifest's own comment says "wants a decision". The id never appears in
+  a document (`ownerHash` is `sha256(uid + breakId)`), but Firebase
+  Authentication does hold it, and Google's guidance for Apple's privacy
+  questions is the thing to answer from rather than this paragraph.
+
+Not location: the country is the device's region setting and no location API
+is called. Not contact info, not usage data, no third-party advertising or
+analytics SDK. The privacy policy at the Privacy Policy URL has to say the
+same once that URL loads again.
+
+## Decisions, and what became of them
+
+1. **iPad - settled, and not by choosing.** `TARGETED_DEVICE_FAMILY = 1,2`
+   stays. An app that has shipped for iPad cannot drop it in an update, so
+   the alternative this document used to offer was never available. The app
+   was run on a 13-inch iPad for the first time on 2026-12-05: every screen
+   in the shot list works, and the pictures on the record are of it.
+2. **Seeded numbers - taken.** 223 breaks, three today, a pack at $12.
+3. **The privacy questionnaire - open.** Item 4 at the top.
+4. **Cigarette imagery** has passed review before, at 1.3 and earlier, so
+   there is precedent - but assets must read as 4+, and every screenshot here
+   has a cigarette in it. Unchanged, and still the likeliest question from
+   review. The first paragraph of the review notes is there for it.
