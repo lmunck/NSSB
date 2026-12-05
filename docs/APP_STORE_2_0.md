@@ -12,37 +12,58 @@ went out.
 
 ## The one thing that matters most
 
-**App Store Connect created a 2.0 version record from the upload and copied
-1.3's metadata and assets into it.** So the product page for 2.0 is, right now,
-the product page for 1.3:
+**The 2.0 version record carries 1.3's metadata and assets.** So the product
+page for 2.0 is, right now, the product page for 1.3:
 
-| Asset set on the 2.0 record | Images | Shows |
-|---|---|---|
-| `APP_IPHONE_67` | 4 | the app as it was in November 2024 |
-| `APP_IPHONE_65` | 4 | same |
-| `APP_IPHONE_55` | 4 | same |
-| `APP_IPAD_PRO_129` | 4 | same |
-| `APP_IPAD_PRO_3GEN_129` | 4 | same |
-| `APP_WATCH_ULTRA` | 4 | the watch app before it had a complication |
-| App previews: `IPHONE_65`, `IPHONE_67`, `IPAD_PRO_3GEN_129` | 1 video each | same |
+| Asset set on the 2.0 record | Images | Captured on | Dated in the file name |
+|---|---|---|---|
+| `APP_IPHONE_67` | 4 | iPhone 16 Pro Max 6.9-inch | no |
+| `APP_IPHONE_65` | 4 | iPhone 14 Pro 6.1-inch | no |
+| `APP_IPAD_PRO_3GEN_129` | 4 | iPad Pro 12.9-inch (3rd generation) | no |
+| `APP_WATCH_ULTRA` | 4 | Apple Watch Ultra 2 49mm, via RocketSim | **2024-09-21** |
+| `APP_IPHONE_55` | 4 | iPhone 8 Plus | **2022-06-27** |
+| `APP_IPAD_PRO_129` | 4 | iPad Pro 12.9-inch (5th generation) | **2022-06-27** |
+| App previews: `IPHONE_65`, `IPHONE_67`, `IPAD_PRO_3GEN_129` | 1 video each | — | — |
 
-None of them contain the courtyard, the complication, the reminders or the
-introduction, because none of those existed when they were made. The "What's
-New" field read *"Small bug fixes. Primarily that it didn't properly save and
-load data when both Watch and iPhone apps were open at the same time."*
+The two oldest sets are the 2022 launch screenshots, carried along since 1.0 on
+display sizes Apple no longer asks for, and they are the two the **public**
+lookup API happens to serve — which is how a session reading the live listing
+on 2026-12-05 concluded that every asset was from 2022. Three of the sets carry
+no date at all; `APP_IPHONE_67` cannot predate September 2024 because the
+device in its name did not exist before then, and the other two are named to
+the same pattern, so they are most likely the same batch.
+
+None of that changes the conclusion, and the dates are worth having only so
+that nobody re-derives them from the wrong source. **Not one asset was made
+later than 2024**, and the courtyard, the complication, the reminders and the
+introduction were all written in November 2026, so none of them appears
+anywhere on the page. The "What's New" field read *"Small bug fixes. Primarily
+that it didn't properly save and load data when both Watch and iPhone apps were
+open at the same time."* — which is still exactly what the 1.3 record stores.
+The line Apple prepends on the live page about preparing the app for watchOS 27
+is the storefront's, not an edit to the record.
 
 That is a **guideline 2.3 (Accurate Metadata)** problem, not a polish problem.
 Shipping 2.0 with 1.3's screenshots means the product page does not depict the
 app being submitted.
 
 The copy half of that is fixed. **The assets are not**, and they are the half
-that cannot be fixed from here: every table row above is still showing November
+that cannot be fixed from here: every table row above is still showing 2022 or
 2024.
 
 ## What is on the record now
 
 Written to the 2.0 record on 2026-12-03 and read back from the server, not
-taken from the uploader's reply:
+taken from the uploader's reply. **Re-read it with `scripts/asc-record.mjs`
+rather than trusting this table** — it needs an App Store Connect API key and
+the issuer ID, and its header says where both come from. Every row below was
+re-checked that way on 2026-12-05 and still held.
+
+The record was created at `2026-12-02T08:11:28-08:00` and build `2.0 (1)`
+landed at `08:57:11-08:00`, so the record came **first**, by forty-six minutes.
+This document used to say App Store Connect created the record from the upload;
+it did not, and what actually created it is not recorded anywhere. The
+consequence is the same either way, since the metadata was inherited from 1.3.
 
 | Field | Where it lives | State |
 |---|---|---|
@@ -60,7 +81,16 @@ plain text**, so the `**bold**` lead-ins drafted below were stripped rather than
 submitted — asterisks would have shown as asterisks. And the subtitle lives on
 the `appInfo`, not on the version, so it is shared by every version and the
 editable copy is the one in `PREPARE_FOR_SUBMISSION`; the `READY_FOR_SALE` one
-still carries 1.3's.
+still carries 1.3's, which is `Smarter cigarette quitter`. The public lookup
+API does not return the subtitle at all, so the live one can only be read from
+App Store Connect — do not conclude from `itunes.apple.com/lookup` that there
+isn't one.
+
+**The build raises the floor.** `2.0 (1)` reports `minOsVersion 17.0`, where
+every 1.x build reported 16.0. Shipping 2.0 therefore drops the iOS 16 devices
+the current product page still promises, which belongs in the release notes.
+The build also reports `usesNonExemptEncryption: false`, so export compliance
+is answered and uploads stop asking.
 
 Nothing here changed what is on sale. 1.3 is untouched.
 
