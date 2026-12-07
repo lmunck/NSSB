@@ -78,7 +78,10 @@ extension BreakAsk {
         shareCountry: Bool = true
     ) -> BreakAsk {
         
-        BreakAsk(
+        // Never the title as it stands - see `courtyardName(for:)`.
+        let design = design.forCourtyard
+        
+        return BreakAsk(
             id: id,
             askerHash: BreakOwner.hash(uid: uid, breakId: id),
             createdAt: createdAt,

@@ -91,13 +91,13 @@ final class LiveSynchronyTests: XCTestCase {
         XCTAssertEqual(onServer["paired"] as? Bool, false)
         
         let litAt = Date.now
-        try await stranger.join(wait: mine.id, as: "Paper Kestrel", at: litAt)
+        try await stranger.join(wait: mine.id, as: "Papery Kestrel", at: litAt)
         
         try await until("the pairing to arrive over the listener") {
             self.repository.company.companions.first != nil
         }
         
-        XCTAssertEqual(repository.company.companions.first?.name, "Paper Kestrel")
+        XCTAssertEqual(repository.company.companions.first?.name, "Papery Kestrel")
         XCTAssertEqual(repository.company.companions.first?.country, "JP")
         
         let shared = try XCTUnwrap(repository.company.litAt)

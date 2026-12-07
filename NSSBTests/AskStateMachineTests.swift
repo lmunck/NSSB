@@ -322,7 +322,7 @@ final class AskStateMachineTests: XCTestCase {
 
     /// Somebody else in the courtyard asks for a light.
     private func strangerAsks() async throws -> BreakAsk {
-        let theirs = BreakAsk.opening(uid: "a-stranger", design: design(title: "Paper Kestrel"))
+        let theirs = BreakAsk.opening(uid: "a-stranger", design: design(title: "Papery Kestrel"))
         try await service.openAsk(theirs)
         return theirs
     }

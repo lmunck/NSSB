@@ -111,6 +111,66 @@ final class CigNameTests: XCTestCase {
         }
     }
     
+    // MARK: What leaves the device
+    
+    /// 1.x had a text field, and a share link carries whatever title its
+    /// sender gave it. Neither may reach a stranger: the courtyard has no
+    /// typing in it, and the rules can only measure a name, not read it.
+    func testATypedNameNeverGoesOutToTheCourtyard() {
+        for typed in ["Dad's Brand", "Zebra Spaceship", "call me on 555 0100",
+                      "x", String(repeating: "long ", count: 40)] {
+            let name = courtyardName(for: typed)
+            XCTAssertNotNil(cigNameParts(name), "\(typed) went out as \(name)")
+            XCTAssertLessThanOrEqual(name.count, 32)
+        }
+    }
+    
+    /// The rules refuse an update that changes a break's name, so a break
+    /// republished after a relaunch has to go out under the one it had.
+    func testATypedNameAlwaysStandsInAsTheSameStranger() {
+        XCTAssertEqual(courtyardName(for: "Dad's Brand"), courtyardName(for: "Dad's Brand"))
+        XCTAssertNotEqual(courtyardName(for: "Dad's Brand"), courtyardName(for: "Mum's Brand"))
+    }
+    
+    func testARolledNameGoesOutAsItself() {
+        for _ in 0..<200 {
+            let name = randomCigaretteName()
+            XCTAssertEqual(courtyardName(for: name), name)
+        }
+    }
+    
+    func testANamelessCigaretteIsRolledOneOnTheWayOut() {
+        for blank in ["", "   "] {
+            XCTAssertNotNil(cigNameParts(courtyardName(for: blank)))
+        }
+    }
+    
+    /// All three documents, name and design both: the design is published
+    /// whole, so a title left inside it is a typed name published anyway.
+    func testEveryCourtyardDocumentCarriesARolledNameAndNothingTyped() {
+        
+        var design = CigDesign()
+        design.title = "Dad's Brand"
+        
+        let presence = BreakPresence.starting(at: .now, uid: "u", design: design)
+        let ask = BreakAsk.opening(uid: "u", design: design)
+        let wait = BreakWait.opening(uid: "u", design: design)
+        
+        for (name, title) in [(presence.name, presence.design.title),
+                              (ask.name, ask.design.title),
+                              (wait.name, wait.design.title)] {
+            XCTAssertNotNil(cigNameParts(name), "\(name) is not a rolled name")
+            XCTAssertEqual(title, name, "the design went out still titled \(title)")
+        }
+        
+        // One person, so one stranger, whichever way they came out.
+        XCTAssertEqual(presence.name, ask.name)
+        XCTAssertEqual(presence.name, wait.name)
+        
+        // And their own cigarette is still called what they called it.
+        XCTAssertEqual(design.title, "Dad's Brand")
+    }
+    
     // MARK: The vocabulary itself
     
     func testVocabularyContainsNothingUnpublishable() {

@@ -94,6 +94,57 @@ func isLegacyCigName(_ title: String) -> Bool {
         && cigNameParts(title) == nil
 }
 
+/// The name a cigarette goes out into the courtyard under.
+///
+/// A rolled name is itself. Anything else is replaced by a name from the
+/// vocabulary, because a title is not always one: 1.x had a text field, so
+/// somebody upgrading can still be carrying whatever they typed, and a share
+/// link carries whatever its sender put in it. Published as it stood, that
+/// was free text shown to strangers - the one thing the courtyard promises
+/// not to have, and the one thing `firestore.rules` cannot check, since a
+/// rule can measure a name but cannot look it up.
+///
+/// The stand-in is worked out from the typed title rather than rolled, so
+/// the same cigarette is the same stranger every time. That is not a
+/// nicety: a break republished after a relaunch has to carry the name it
+/// went out under, or the rules refuse the update.
+///
+/// The title itself is left alone. Customize still shows it struck through
+/// until its owner rolls a new one, which is theirs to do.
+func courtyardName(for title: String) -> String {
+    
+    if cigNameParts(title) != nil { return title }
+    
+    guard title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false else {
+        return randomCigaretteName()
+    }
+    
+    // Not Hasher, which is seeded per launch.
+    var hash: UInt64 = 5381
+    for byte in title.utf8 {
+        hash = (hash &* 33) &+ UInt64(byte)
+    }
+    
+    let adjective = cigaretteAdjectives[Int(hash % UInt64(cigaretteAdjectives.count))]
+    var pick = Int((hash / UInt64(cigaretteAdjectives.count)) % UInt64(cigaretteNouns.count))
+    
+    // The same "Amber Amber" the roll steps past.
+    if cigaretteNouns[pick] == adjective { pick = (pick + 1) % cigaretteNouns.count }
+    
+    return "\(adjective.capitalized) \(cigaretteNouns[pick].capitalized)"
+}
+
+extension CigDesign {
+    
+    /// This design as it may leave the device: the same cigarette, under a
+    /// name from the vocabulary. See `courtyardName(for:)`.
+    var forCourtyard: CigDesign {
+        var out = self
+        out.title = courtyardName(for: title)
+        return out
+    }
+}
+
 /// Re-rolls the first word and keeps the second.
 func rerollCigAdjective(in title: String) -> String {
     
