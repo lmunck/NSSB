@@ -36,39 +36,29 @@ struct InfoView: View {
                     // app is never making a claim it has not written down.
                     VStack(alignment: .leading, spacing: 10) {
                         
-                        Text("The courtyard").font(.headline)
+                        Text("v2.0 Update - The courtyard").font(.headline)
                         
-                        Text("Whenever the app is open, everyone whose cigarette is burning right now stands behind yours as a dot the colour of their ember. Tap one for the name they rolled, a flag from their phone's region, and whether it is morning, day, evening or night where they are. Nothing else, and no way to reach them afterwards.")
+                        Text("Strangers don't let strangers not-smoke alone!")
                         
-                        Text("You are out there the same way, and only while your own cigarette burns. When it goes out, so does your dot. Nothing is kept about who you stood next to.")
+                        Text("Everyone who has lit, is now a glowing dot in a global courtyard of non-smoking strangers. Ask for a light, and someone might light you up. Once lit, you can light anyone asking.")
                         
-                        Text("If the courtyard is quiet, you may still see a few very faint dots. Those are embers - real breaks that real people finished within the last hour, left glowing a little longer so the place is never completely dark. They are not people standing there now, and they are drawn smaller and much dimmer because of it.")
+                        Text("As you share your moment of contemplation, you will see each other's burning cigarette, its made-up name, a country flag and whether it's day or night over there. No user names, no conversations, and no traces left after the last embers fade an hour later.")
+                        
+                        Text("In short, a non-socializing and ephemeral moment of contemplation for enthusiastic isolationists.")
+                        
+                        Text("Welcome to the courtyard.")
+                        
+                        Text("Oh, and I also fixed a bunch of errors and added Watch complications. Have fun!")
+                        
                     }
-                    
-                    
+
                     VStack(alignment: .leading, spacing: 10) {
                         
-                        Text("Got a light?").font(.headline)
-                        
-                        Text("Before you light up, you can ask the courtyard for a light. The ask goes out to everyone whose cigarette is burning - never to one person, so nobody is singled out and nobody has to turn anybody down.")
-                        
-                        Text("Whoever answers first lights your cigarette, and the two tips touch. If nobody answers within eight seconds, you light your own, which is what happens most times in real life anyway.")
-                        
-                        Text("While you are lit you will see anyone out there standing with an unlit cigarette, waiting. Giving them a light costs you nothing, takes nothing off your own cigarette, and tells them no more about you than the courtyard already does. There is still no way to reach anybody, before or afterwards.")
-                    }
-                    
-                    
-                    VStack(alignment: .leading, spacing: 10) {
-                        
-                        Text("v2.0 Update").font(.headline)
+                        Text("v1.2 Update").font(.headline)
                         
                         Text("Thankyouthankyouthankyou for all your downloads and great feedback!")
                         
-                        Text("You are no longer out there alone: the courtyard shows who else is on a non-smoking break right now, and you can ask for a light or give one.")
-                        
-                        Text("Your iPhone and Apple Watch now actually agree with each other. Breaks and settings sync even when one of them is asleep.")
-                        
-                        Text("New watch complication: today's breaks, or how far into a break you are, right on your watch face. And a few pesky bugs have been sent outside for a long, smoke-free break.")
+                        Text("New features include creating custom non-smokes and sharing them with friends, but I've also gotten rid of a few pesky bugs and hopefully made everything just a bit cooler.")
                         
                         Text("If you want to support, support a good cause, learn to code and give me a hand, or just scratch a dog behind the ear. I can be reached at nssb@nulkommafire.com.")
                         
