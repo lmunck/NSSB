@@ -14,43 +14,24 @@ went out.
 
 ## What stands between 2.0 and review
 
-Five things, and none of them can be done from a session. The first three are
-App Store Connect's own answer: on 2026-12-05 the 2.0 version was added to a
-draft submission through the API (`POST /v1/reviewSubmissionItems`), which is
+Three things, all the owner's as of 2026-12-08. The first two are App Store
+Connect's own answer: on 2026-12-05 the 2.0 version was added to a draft
+submission through the API (`POST /v1/reviewSubmissionItems`), which is
 refused with a list of everything missing. That is a better readiness check
 than any amount of reading. The draft is still there, empty and unsubmitted
 (`reviewSubmissions/e5bed1b4`, state `READY_FOR_REVIEW`, which is App Store
 Connect's name for "not sent yet"): it refuses to cancel a submission that was
 never submitted, and **Add for Review** will fill the same one.
 
-1. **Upload build `2.0 (2)` and attach it.** `2.0 (1)` is on the record's
-   account but predates #19 and everything in the pull request this document
-   was last changed in, so it is not the app the screenshots show. A signed
-   Release archive of `2.0 (2)` is in Xcode's Organizer, built from that pull
-   request's branch. *Distribute App → App Store Connect → Upload*, then pick
-   the build on the version page. It could not be uploaded from a session:
-   neither API key may use cloud-managed distribution certificates, and
-   `xcodebuild -exportArchive` says so in as many words.
-2. **Review contact.** First name, last name, phone (`+45 …`) and email are
+1. **Review contact.** First name, last name, phone (`+45 …`) and email are
    required and all four are empty. `scripts/asc-record.mjs` used to say this
    was normal. It is not.
-3. **Review notes.** Written, in "Notes for App Review" below, and not on the
+2. **Review notes.** Written, in "Notes for App Review" below, and not on the
    record, because App Store Connect will not save notes without the contact.
-   Paste them in when filling in 2.
-4. **The privacy answers**, under App Privacy. Still 2024's, which describe an
+   Paste them in when filling in 1.
+3. **The privacy answers**, under App Privacy. Still 2024's, which describe an
    app that talked to nobody. See "Privacy answers" below. They are published
-   the moment they are saved, for 1.3 as well, which is why nobody but the
-   owner should save them.
-5. **`nulkommafire.com` does not resolve.** It is the Privacy Policy URL, the
-   Support URL and the Marketing URL on the record, and both of the first two
-   are required and are opened by review. The domain is still registered
-   (created 2019, renewed 2026-11-28, expires 2027-11-27) but its DNS zone is
-   gone: all of `ns1`–`ns3.simply.com` answer `REFUSED` for it, while they
-   answer for `lmunck.com`, and a validating resolver returns `SERVFAIL`
-   because the registry still publishes a DS record for a zone that is not
-   there. Restore the zone at the host, or point the three URLs somewhere
-   that works. The same domain is the contact address in the app's info
-   panel - see `docs/KNOWN_ISSUES.md`.
+   the moment they are saved, for 1.3 as well.
 
 Then **Add for Review**, and **Submit**.
 
@@ -97,7 +78,8 @@ consequence is the same either way, since the metadata was inherited from 1.3.
 | App previews | same | **None** — 1.3's three removed, nothing put in their place |
 | Age rating | `ageRatingDeclarations/2b7b1610` | **Answered 2026-12-05** — still 17+ |
 | Review contact and notes | `appStoreReviewDetails/55d65b2f` | **Empty** — required |
-| Build | the version record | **Not attached** — `2.0 (2)` is not uploaded yet |
+| Build | the version record | **Attached 2026-12-08** — `2.0 (2)`, archived from d1d09d6 |
+| Privacy policy URL | the editable `appInfoLocalizations` | **Changed 2026-12-08** — `https://nssb-13bb9.web.app/privacy` |
 
 | Screenshot set | Images | Pixels | Captured on |
 |---|---|---|---|
@@ -386,23 +368,24 @@ which is what makes it 17+, and everything else `NONE` or no.
 ## Privacy answers
 
 Not available through the API, and saving them publishes them at once on the
-live page. What the 2024 answers have to stop saying is that nothing is
-collected. `Shared/PrivacyInfo.xcprivacy` already declares what the app's own
-code sends, and the questionnaire should agree with it:
+live page. These are what the privacy manifests inside build `2.0 (2)` declare,
+the app's own and Google's, so the label and the binary agree:
 
-- **Other Data** - the presence document: a rolled name, a country code from
-  the region setting, a time-zone offset, colours, two timestamps. Used for
-  App Functionality, **not** linked to the user, **not** used for tracking.
-- **Identifiers → User ID** - the anonymous Firebase account. This is the one
-  the manifest's own comment says "wants a decision". The id never appears in
-  a document (`ownerHash` is `sha256(uid + breakId)`), but Firebase
-  Authentication does hold it, and Google's guidance for Apple's privacy
-  questions is the thing to answer from rather than this paragraph.
+| Data type | Linked to the user | Purpose | From |
+|---|---|---|---|
+| Identifiers → User ID | **Yes** | App Functionality | FirebaseAuth |
+| Diagnostics → Other Diagnostic Data | No | Analytics | FirebaseAuth, Firestore |
+| Other Data | No | App Functionality | `Shared/PrivacyInfo.xcprivacy` |
 
-Not location: the country is the device's region setting and no location API
-is called. Not contact info, not usage data, no third-party advertising or
-analytics SDK. The privacy policy at the Privacy Policy URL has to say the
-same once that URL loads again.
+Nothing is used for tracking. Not location: the country is the device's region
+setting and no location API is called. Not contact info, not usage data, no
+advertising or analytics SDK.
+
+The privacy policy is `firebase/hosting/privacy.html`, served at
+`https://nssb-13bb9.web.app/privacy` and published with
+`firebase deploy --only hosting --project nssb-13bb9` from `firebase/`. It has
+to say the same as the table above. The 2024 page at
+`nulkommafire.com/app-privacy-policy/` is still what 1.3 points to.
 
 ## Decisions, and what became of them
 

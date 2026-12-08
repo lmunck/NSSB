@@ -135,34 +135,6 @@ that bounded — durations capped, impersonation blocked by a per-break
 the worst case is junk documents and the bill for them rather than anything
 lost.
 
-### 6. `nulkommafire.com` does not resolve
-
-The app's info panel ends "I can be reached at nssb@nulkommafire.com", and the
-App Store record gives `https://nulkommafire.com/app-privacy-policy/` as its
-privacy policy and `https://nulkommafire.com/` as both its support and its
-marketing page. On 2026-12-05 none of them could be reached, and mail to that
-address has nowhere to go.
-
-The domain is not lost. It is still registered (created 2019, renewed
-2026-11-28, expires 2027-11-27) and still delegated to `ns1`-`ns3.simply.com`,
-but those servers answer `REFUSED` for it while answering normally for
-`lmunck.com`, so the zone is gone at the host. A validating resolver makes it
-`SERVFAIL` rather than a plain failure, because the registry still publishes a
-DS record for a zone nobody is signing.
-
-Two ways out, and which is the owner's to choose: put the zone back at the
-host, which mends the app, the record and the mail in one go and needs no
-build; or move all three to `lmunck.com`, which already serves the share links
-at `nssb.lmunck.com`, and that needs the address in
-`NSSB/Views/InfoView.swift` changed and a new build as well as the three URLs
-on the record.
-
-It is here rather than fixed because neither is something a session can do,
-and because the first is the better one. **A privacy policy URL that does not
-load is a rejection**, so this one does stand between 2.0 and review -
-`docs/APP_STORE_2_0.md` has it as item 5 of what is left. Whichever page ends
-up there also has to mention Firebase, which the 2024 policy had no reason to.
-
 ### One small one that is not worth an entry
 
 There is no string catalogue — the app is English, which is fine as a
