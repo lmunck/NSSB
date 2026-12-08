@@ -11,5 +11,13 @@
       "enabled": false
     },
     "singleProjectMode": false
+  },
+  "hosting": {
+    "public": "hosting",
+    "cleanUrls": true,
+    "ignore": [
+      "firebase.json",
+      "**/.*"
+    ]
   }
 }
