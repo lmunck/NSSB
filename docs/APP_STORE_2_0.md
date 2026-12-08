@@ -2,35 +2,29 @@
 
 Written 2026-12-02, the day build `2.0 (1)` was uploaded, as a proposal.
 The copy was accepted and written to the 2.0 version record on 2026-12-03.
-**The assets were replaced on 2026-12-05**, the age rating was answered the
-same day, and App Store Connect was asked what it still wants: see "What
-stands between 2.0 and review", which is the part to read first.
-Nothing has been submitted for review. Requirements below were read from Apple's own pages
+**The assets were replaced on 2026-12-05** and the age rating was answered the
+same day. **`2.0 (2)` was submitted for review on 2026-12-08**: see "Where
+review stands", which is the part to read first. Requirements below were
+read from Apple's own pages
 on 2026-12-02 ([asset best practices](https://developer.apple.com/app-store/asset-best-practices/),
 [screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications),
 [app preview specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications))
 rather than from memory, because the required iPhone size has changed since 1.3
 went out.
 
-## What stands between 2.0 and review
+## Where review stands
 
-Two things, both the owner's as of 2026-12-08, and both are App Store
-Connect's own answer: on 2026-12-05 the 2.0 version was added to a draft
-submission through the API (`POST /v1/reviewSubmissionItems`), which is
-refused with a list of everything missing. That is a better readiness check
-than any amount of reading. The draft is still there, empty and unsubmitted
-(`reviewSubmissions/e5bed1b4`, state `READY_FOR_REVIEW`, which is App Store
-Connect's name for "not sent yet"): it refuses to cancel a submission that was
-never submitted, and **Add for Review** will fill the same one.
+**Waiting for review.** The owner submitted `2.0 (2)` on 2026-12-08 at 20:39
+UTC (`reviewSubmissions/e5bed1b4`), and App Store Connect was read back the
+same day: state `WAITING_FOR_REVIEW`, review contact and notes filled in,
+release type `AFTER_APPROVAL` with no phased release. **So it goes on sale by
+itself the moment Apple approves it.** The outcome of review is not written
+here; run `scripts/asc-record.mjs`.
 
-1. **Review contact.** First name, last name, phone (`+45 …`) and email are
-   required and all four are empty. `scripts/asc-record.mjs` used to say this
-   was normal. It is not.
-2. **Review notes.** Written, in "Notes for App Review" below, and not on the
-   record, because App Store Connect will not save notes without the contact.
-   Paste them in when filling in 1.
-
-Then **Add for Review**, and **Submit**.
+Worth keeping for next time: adding a version to a draft submission through
+the API (`POST /v1/reviewSubmissionItems`) is refused with a list of
+everything missing, which is a better readiness check than any amount of
+reading.
 
 What was done on 2026-12-05, so that nobody does it twice:
 
@@ -56,7 +50,8 @@ Written to the 2.0 record on 2026-12-03 and read back from the server, not
 taken from the uploader's reply. **Re-read it with `scripts/asc-record.mjs`
 rather than trusting this table** — it needs an App Store Connect API key and
 the issuer ID, and its header says where both come from. Every row below was
-read back that way on 2026-12-05, after the assets were replaced.
+read back that way on 2026-12-05, after the assets were replaced, and the
+text fields again on 2026-12-08, after submission.
 
 The record was created at `2026-12-02T08:11:28-08:00` and build `2.0 (1)`
 landed at `08:57:11-08:00`, so the record came **first**, by forty-six minutes.
@@ -70,11 +65,11 @@ consequence is the same either way, since the metadata was inherited from 1.3.
 | Keywords | `appStoreVersionLocalizations/01744dab` | **Written** — 94 characters |
 | Promotional text | same | **Written** — 143 characters, was empty |
 | Description | same | **Written** — 6 paragraphs, 1068 characters |
-| What's New | same | **Written** — 550 characters, one sentence shorter since 2026-12-05 |
+| What's New | same | **Rewritten by the owner** — 321 characters, as submitted |
 | Screenshots | same | **Replaced 2026-12-05** — 5 sets, 19 images, all `COMPLETE` |
 | App previews | same | **None** — 1.3's three removed, nothing put in their place |
 | Age rating | `ageRatingDeclarations/2b7b1610` | **Answered 2026-12-05** — still 17+ |
-| Review contact and notes | `appStoreReviewDetails/55d65b2f` | **Empty** — required |
+| Review contact and notes | `appStoreReviewDetails/55d65b2f` | **Filled in 2026-12-08** — notes 2114 characters |
 | Build | the version record | **Attached 2026-12-08** — `2.0 (2)`, archived from d1d09d6 |
 | Privacy policy URL | the editable `appInfoLocalizations` | **Changed 2026-12-08** — `https://nssb-13bb9.web.app/privacy` |
 
@@ -90,7 +85,7 @@ Two things learned in the writing. **App Store Connect renders these fields as
 plain text**, so the `**bold**` lead-ins drafted below were stripped rather than
 submitted — asterisks would have shown as asterisks. And the subtitle lives on
 the `appInfo`, not on the version, so it is shared by every version and the
-editable copy is the one in `PREPARE_FOR_SUBMISSION`; the `READY_FOR_SALE` one
+2.0 copy is the one that is not `READY_FOR_SALE`; the `READY_FOR_SALE` one
 still carries 1.3's, which is `Smarter cigarette quitter`. The public lookup
 API does not return the subtitle at all, so the live one can only be read from
 App Store Connect — do not conclude from `itunes.apple.com/lookup` that there
@@ -98,7 +93,8 @@ isn't one.
 
 **The build raises the floor.** `2.0 (1)` reports `minOsVersion 17.0`, where
 every 1.x build reported 16.0. Shipping 2.0 therefore drops the iOS 16 devices
-the current product page still promises, which belongs in the release notes.
+the current product page still promises. The review notes say so; the
+submitted "What's New" does not.
 The build also reports `usesNonExemptEncryption: false`, so export compliance
 is answered and uploads stop asking.
 
@@ -166,23 +162,14 @@ shipping a build. Written (143):
 
 ### What's New in 2.0
 
-> You don't have to take the break alone any more.
->
-> **The courtyard.** Step outside and see who else is out on a break right now —
-> anonymously, with no names and no accounts. Ask for a light, give one to a
-> stranger, or wait a moment and see if anyone turns up.
->
-> **On the watch.** A complication on your watch face shows today's breaks and
-> counts down while a break is running. Phone and watch keep each other up to
-> date, so a break you start on one shows up on the other.
->
-> **Reminders.** The app can nudge you at random times, if you'd rather not have
-> to remember.
+Rewritten by the owner before submitting. As sent, read back on 2026-12-08:
 
-It ended with a fifth paragraph until 2026-12-05: "And a short introduction the
-first time you open it, so the courtyard isn't a mystery." The introduction was
-removed from the app that day and the sentence from the record with it, read
-back at 550 characters.
+> Share a moment in a global courtyard with no chatter and no nonsense. Ask for
+> a light or help someone else to one. No names, no accounts, no chat, no data
+> sharing of any kind. Just a moment of friendly silence.
+>
+> Oh, and on your watch, there's now a snazzy compilation and a sync that
+> actually works. Wonders never cease.
 
 ### Description
 
@@ -309,16 +296,17 @@ place to leave it for 2.0.
 
 ## Notes for App Review
 
-Not on the record yet - see item 3 at the top. Paste as they stand.
+As submitted on 2026-12-08, read back from the record. The owner changed two
+sentences when pasting them in.
 
 ```
-Non-Smoking Smoke Breaks is a five-minute break timer drawn as a cigarette. Nothing is smoked, sold or promoted: the point of the app is to take the break without the cigarette. The imagery is unchanged from versions 1.0 to 1.3.
+Non-Smoking Smoke Breaks is a five-minute break timer drawn as a cigarette. Nothing is smoked, sold or promoted: the point of the app is to help smokers take breaks without the cigarette. The imagery is unchanged from versions 1.0 to 1.3.
 
 NO ACCOUNT
 There is no sign-in and nothing to log in to. No demo account is needed.
 
 NEW IN 2.0: THE COURTYARD
-While the app is open, other people who are on a break at that moment are drawn as coloured dots behind the cigarette. Tapping a dot shows a name, a country flag and whether it is day or night where they are.
+While the app is open, other people who are on a break at that moment are drawn as coloured dots behind the cigarette. Tapping a dot shows a cigarette name, a country flag and whether it is day or night where they are.
 
 - Names are not typed. Each one is two words rolled from a fixed vocabulary built into the app (for example "Olive Terrace"). There is no text entry, chat, messaging, profile, photo or other user-generated content anywhere in the app, and no way to contact another user.
 - "got a light?" sends a fixed request to everybody currently on a break. Somebody can answer it with one tap. No text is exchanged.
@@ -339,13 +327,14 @@ Reminders are local notifications only. The minimum iOS version is now 17.0 (it 
 "No text entry" was not true until the pull request that added this section:
 a name typed in 1.x, or carried in a share link, went to the courtyard as it
 stood. `courtyardName(for:)` in `Shared/Logic/CigNamer.swift` is what makes
-the sentence safe to send, so `2.0 (1)` must not be the build it is sent with.
+the sentence safe to send, which is why it went with `2.0 (2)` and not
+`2.0 (1)`.
 
 ## Age rating
 
 Written to the editable `appInfo` on 2026-12-05 and read back. These are the
-owner's declaration and were answered from the code, so **check them on the
-App Information page before submitting** - two are judgements.
+owner's declaration, were answered from the code, and went to review as
+below. Two are judgements.
 
 | Question | Answer | Why |
 |---|---|---|
@@ -393,7 +382,8 @@ to say the same as the table above. The 2024 page at
    was run on a 13-inch iPad for the first time on 2026-12-05: every screen
    in the shot list works, and the pictures on the record are of it.
 2. **Seeded numbers - taken.** 223 breaks, three today, a pack at $12.
-3. **The privacy questionnaire - open.** Item 4 at the top.
+3. **The privacy questionnaire - done.** Published 2026-12-08; see "Privacy
+   answers".
 4. **Cigarette imagery** has passed review before, at 1.3 and earlier, so
    there is precedent - but assets must read as 4+, and every screenshot here
    has a cigarette in it. Unchanged, and still the likeliest question from
