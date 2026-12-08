@@ -14,7 +14,7 @@ went out.
 
 ## What stands between 2.0 and review
 
-Three things, all the owner's as of 2026-12-08. The first two are App Store
+Two things, both the owner's as of 2026-12-08, and both are App Store
 Connect's own answer: on 2026-12-05 the 2.0 version was added to a draft
 submission through the API (`POST /v1/reviewSubmissionItems`), which is
 refused with a list of everything missing. That is a better readiness check
@@ -29,9 +29,6 @@ never submitted, and **Add for Review** will fill the same one.
 2. **Review notes.** Written, in "Notes for App Review" below, and not on the
    record, because App Store Connect will not save notes without the contact.
    Paste them in when filling in 1.
-3. **The privacy answers**, under App Privacy. Still 2024's, which describe an
-   app that talked to nobody. See "Privacy answers" below. They are published
-   the moment they are saved, for 1.3 as well.
 
 Then **Add for Review**, and **Submit**.
 
@@ -367,7 +364,8 @@ which is what makes it 17+, and everything else `NONE` or no.
 
 ## Privacy answers
 
-Not available through the API, and saving them publishes them at once on the
+**Published 2026-12-08** on the App Store Connect website, and read back after a
+reload. The API has no endpoint for them, and saving publishes at once on the
 live page. These are what the privacy manifests inside build `2.0 (2)` declare,
 the app's own and Google's, so the label and the binary agree:
 
