@@ -64,7 +64,6 @@ carry to somebody who cannot see it. Don't re-open it as a finding.
 | 3 | One warning on CI, not ours | nothing |
 | 4 | Watch sync between simulators | a check |
 | 5 | App Check is not enforced | a console switch |
-| 6 | `nulkommafire.com` does not resolve | the DNS zone back, or other addresses |
 
 ---
 
