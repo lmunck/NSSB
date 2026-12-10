@@ -540,6 +540,28 @@ final class SynchronyTests: XCTestCase {
         XCTAssertEqual(repository.giving, nil, "the handoff never finished")
     }
 
+    /// Reported from a phone: the same stranger on both sides of you. One
+    /// reach-out puts an ask and a wait in the courtyard, and they cannot be
+    /// linked, so lighting one and sitting beside the other made two
+    /// companions out of one person.
+    func testSomebodyWhoAskedAndWaitedIsOnlyBesideYouOnce() async throws {
+
+        await repository.breakStarted(at: .now, design: design())
+
+        let asked = try await strangerAsks(named: "Timber Resin")
+        let waited = try await strangerWaits(named: "Timber Resin")
+        try await waitUntil("their ask") { self.repository.offers.isEmpty == false }
+
+        await repository.offerLight(to: asked)
+        repository.offerFinished()
+        XCTAssertEqual(repository.company.companions.count, 1)
+
+        await repository.waitWith(waited, design: design())
+
+        XCTAssertEqual(repository.company.companions.map(\.name), ["Timber Resin"],
+                       "the same person was drawn twice")
+    }
+
     /// The other order: you light somebody first, then get paired.
     func testLightingSomebodyFirstStillLeavesRoomForAPairing() async throws {
 

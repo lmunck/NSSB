@@ -248,6 +248,22 @@ struct Companion: Equatable, CourtyardStranger {
         self.side = Companion.naturalSide(for: ask.name)
     }
 
+    /// Whether this is the same person as `other`, reached by another door.
+    ///
+    /// One reach-out puts two documents in the courtyard - an ask and a wait -
+    /// and they cannot be linked to each other, by design: each is hashed
+    /// from its own id. So the same person can be lit through one and sat
+    /// beside through the other, and keying on the document alone drew them
+    /// twice, one on each side of you. Everything a person carries is the
+    /// same in both, which is all there is to go on: name, colours, country.
+    ///
+    /// Only meaningful for a short while after they arrive - the same person
+    /// coming back out with a fresh cigarette an hour later is a new
+    /// arrival, not a duplicate. See `PresenceRepository.isAlreadyBeside`.
+    func isSamePerson(as other: Companion) -> Bool {
+        name == other.name && design == other.design && country == other.country
+    }
+
     /// Where they would have been standing out in the courtyard.
     static func naturalSide(for name: String) -> CompanionSide {
         Courtyard.position(for: name).x < 0.5 ? .left : .right

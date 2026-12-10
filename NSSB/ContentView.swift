@@ -73,8 +73,10 @@ struct ContentView: View {
                     // courtyard while a copy of it came over and stayed.
                     others: presence.courtyard.filter { nearby.contains($0.name) == false },
                     echoes: presence.echoes.filter { nearby.contains($0.name) == false },
-                    asks: presence.offers.filter { $0.id != presence.giving?.id },
-                    waits: presence.waiting,
+                    asks: presence.offers.filter {
+                        $0.id != presence.giving?.id && nearby.contains($0.name) == false
+                    },
+                    waits: presence.waiting.filter { nearby.contains($0.name) == false },
                     referenceHeight: cigHeight,
                     taken: taken,
                     selected: $selectedOther,
@@ -193,7 +195,14 @@ struct ContentView: View {
                         Spacer()
                     }
                     .transition(.opacity.combined(with: .move(edge: .top)))
-                    .allowsHitTesting(false)
+                    // Tapping the card puts it away. It used to be inert, and
+                    // the only way to dismiss it was to tap the same dot
+                    // again - which is not there once that person has come
+                    // over to stand beside you, leaving a card nothing on
+                    // screen could remove.
+                    .onTapGesture {
+                        withAnimation(.easeInOut(duration: 0.3)) { selectedOther = nil }
+                    }
                 }
                 
                 // There were two cards here, each with a button on it, for
@@ -222,8 +231,15 @@ struct ContentView: View {
                 // showing after everybody has gone in.
                 model.tellWatchWhoIsOutThere(current)
             }
+            .onChange(of: nearby) { _, here in
+                // Somebody who has come over is not a dot any more, so the
+                // card about them has nothing left to belong to.
+                if let selected = selectedOther, here.contains(selected.name) {
+                    withAnimation(.easeInOut(duration: 0.3)) { selectedOther = nil }
+                }
+            }
             .onChange(of: presence.company) { _, state in
-                
+
                 // The wrist is told who is out here, however they got here
                 // and whether or not anything else about this break is
                 // changing. Somebody arriving, somebody going back in and

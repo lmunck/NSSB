@@ -72,6 +72,11 @@ final class PresenceRepository: ObservableObject {
     /// So an unanswered ask must not announce a result or light anything -
     /// the wait is still out there, and it owns the ending.
     private var reaching = false
+    
+    /// When each companion arrived, by document. Only here so that
+    /// `isAlreadyBeside` can tell somebody reached through their other
+    /// document a moment ago from somebody coming back out later.
+    private var arrivals: [String: Date] = [:]
 
     private var askTimeout: Task<Void, Never>?
     
@@ -720,6 +725,23 @@ final class PresenceRepository: ObservableObject {
         stayWith(giver)
     }
 
+    /// Whether this is somebody who has just arrived beside you by their
+    /// other door.
+    ///
+    /// A reach-out puts an ask and a wait in the courtyard, unlinkable by
+    /// design, so one person can be answered through one and then tapped
+    /// through the other. Their gesture lasts at most a wait's window, so
+    /// that is how long this looks back: the same name and colours turning
+    /// up later is somebody lighting a fresh cigarette, and is welcome.
+    private func isAlreadyBeside(_ person: Companion) -> Bool {
+        let window = BreakWait.window + 5
+        return company.companions.contains { here in
+            guard here.isSamePerson(as: person),
+                  let arrived = arrivals[here.id] else { return false }
+            return Date.now.timeIntervalSince(arrived) < window
+        }
+    }
+
     /// The person who lit you does not simply vanish.
     ///
     /// They were out here before you and they stay for what is left of their
@@ -749,6 +771,7 @@ final class PresenceRepository: ObservableObject {
     /// yours stops naming them, and whoever is left stays.
     private func companionLeft(_ id: String) {
         companionTimers[id] = nil
+        arrivals[id] = nil
         guard let gone = company.companions.first(where: { $0.id == id }) else { return }
         Log.presence.debug("Presence - \(gone.name) has gone back in")
         self.company = company.without(id)
@@ -809,6 +832,15 @@ final class PresenceRepository: ObservableObject {
         }
         
         guard wanted.isOpen() else { return }
+        
+        // Already standing beside you, through their other document. Their
+        // gesture is over; this is the half of it nobody has taken down yet.
+        let would = Companion(lit: wanted, at: .now)
+        guard isAlreadyBeside(would) == false else {
+            Log.presence.debug("Presence - \(wanted.name) is already beside you, not lighting them twice")
+            self.offers.removeAll { $0.id == wanted.id }
+            return
+        }
         
         do {
             try await service.claimAsk(
@@ -970,6 +1002,14 @@ final class PresenceRepository: ObservableObject {
         
         guard other.isOpen() else { return }
         
+        // Same as in `offerLight`: already beside you, through their ask.
+        let would = Companion(waiter: other, litAt: .now)
+        guard isAlreadyBeside(would) == false else {
+            Log.presence.debug("Presence - \(other.name) is already beside you, not sitting with them twice")
+            self.waiting.removeAll { $0.id == other.id }
+            return
+        }
+        
         let design = design.forCourtyard
         
         // The shared instant. Written here, read by them, used as the start
@@ -1039,6 +1079,7 @@ final class PresenceRepository: ObservableObject {
     private func stand(with companion: Companion, since: Date) {
         
         let before = company.companions.count
+        defer { if company.companions.count > before { arrivals[companion.id] = .now } }
         self.company = company.standing(with: companion, since: since)
         
         guard company.companions.count > before else {

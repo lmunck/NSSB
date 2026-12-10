@@ -54,7 +54,7 @@ struct ReachOutView: View {
                 // gesture is a wait, which anybody unlit can answer - so it
                 // is worth offering even when there is nobody out there yet.
                 if unlit {
-                    Text("got a light?")
+                    Text("ask for a light")
                         .font(.footnote)
                         .foregroundStyle(Color.accent)
                         .padding(.horizontal, 12)
