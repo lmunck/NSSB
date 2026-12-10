@@ -44,6 +44,15 @@ What was done on 2026-12-05, so that nobody does it twice:
   the Organizer was built after that, so it is the app without it. No
   screenshot showed a card, so the pictures did not have to be taken again.
 
+## Since 2.0
+
+2.0 was approved and is on sale. **2.0.1 (1)** was uploaded on 2026-12-10 from
+Xcode Organizer (command-line export fails here: no distribution certificate,
+and the API keys may not cloud-sign), attached to a 2.0.1 record that releases
+automatically on approval, and the review notes updated to say "ask for a
+light". The screenshots still show the old "got a light?" button. The rest of
+this document is the 2.0 record.
+
 ## What is on the record now
 
 Written to the 2.0 record on 2026-12-03 and read back from the server, not
@@ -274,7 +283,7 @@ first one cleanly.
 |---|---|
 | 0–3 s | Unlit cigarette. A tap. The ember catches. |
 | 3–8 s | The burn-down, sped up just enough to read, countdown visible. |
-| 8–13 s | Tap "got a light?" — the courtyard opens and two or three strangers are out. |
+| 8–13 s | Tap "ask for a light" — the courtyard opens and two or three strangers are out. |
 | 13–18 s | A stranger asks; you give a light; the exchange lands. |
 | 18–22 s | The scores: breaks today, daily average, money not spent. |
 | 22–26 s | The watch face, complication counting down, then cut back to the unlit cigarette so the loop closes. |
@@ -315,7 +324,7 @@ While the app is open, other people who are on a break at that moment are drawn 
 IF THE COURTYARD IS EMPTY WHEN YOU TEST
 It only shows people on a break right now, so at a quiet moment there may be no dots. To see it working with two devices:
 1. On device B, tap the cigarette to start a break. B appears as a dot on device A.
-2. On device A, tap "got a light?". A appears on device B as an unlit cigarette; tap it on B and A's cigarette is lit.
+2. On device A, tap "ask for a light". A appears on device B as an unlit cigarette; tap it on B and A's cigarette is lit.
 
 APPLE WATCH
 The watch app starts and shows breaks and stays in step with the phone. The complication (listed as NSSB) shows today's breaks, or counts down while a break is running.

@@ -149,7 +149,8 @@ struct CourtyardView: View {
                     
                     AskingCigaretteView(
                         ask: ask,
-                        height: referenceHeight * (0.17 + spot.depth * 0.25)
+                        height: referenceHeight * (0.17 + spot.depth * 0.25),
+                        labelOnRight: spot.x < 0.5
                     )
                     .position(
                         x: geo.size.width * spot.x,
@@ -184,6 +185,11 @@ struct AskingCigaretteView: View {
     
     let ask: BreakAsk
     let height: CGFloat
+    
+    /// Which way the words go. They sit on the side facing the middle of the
+    /// screen, because the courtyard's edges are only a few points from
+    /// somebody's cigarette and a label there would be cut off.
+    var labelOnRight: Bool = true
     
     @State private var breath: Double = 0
     
@@ -220,6 +226,19 @@ struct AskingCigaretteView: View {
             // Dimmer than a lit stranger, because there is no ember to carry
             // it - but never so dim that it is a smudge.
             .opacity(0.45 + 0.3 * left)
+            
+            // What it is. A dark cigarette breathing in the dark is easy to
+            // take for decoration, and nothing said it could be tapped.
+            Text("got a light?")
+                .font(.caption2)
+                .foregroundStyle(.white)
+                .fixedSize()
+                .frame(width: 80, alignment: labelOnRight ? .leading : .trailing)
+                .offset(
+                    x: (labelOnRight ? 1 : -1) * (height * ask.design.widthPercentage / 2 + 8 + 40),
+                    y: -height / 2 + 12
+                )
+                .opacity(0.55 + 0.35 * left)
         }
         .onAppear {
             withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
