@@ -44,6 +44,15 @@ What was done on 2026-12-05, so that nobody does it twice:
   the Organizer was built after that, so it is the app without it. No
   screenshot showed a card, so the pictures did not have to be taken again.
 
+## Since 2.0
+
+2.0 was approved and is on sale. **2.0.1 (1)** was uploaded on 2026-12-10 from
+Xcode Organizer (command-line export fails here: no distribution certificate,
+and the API keys may not cloud-sign), attached to a 2.0.1 record that releases
+automatically on approval, and the review notes updated to say "ask for a
+light". The screenshots still show the old "got a light?" button. The rest of
+this document is the 2.0 record.
+
 ## What is on the record now
 
 Written to the 2.0 record on 2026-12-03 and read back from the server, not
