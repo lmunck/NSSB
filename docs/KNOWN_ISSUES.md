@@ -1,7 +1,7 @@
 # Known issues
 
-Six. **Nothing here stops the app working**, and two of them stand between
-it and other people's phones: three are limits to live with, one is a corner
+Seven. **Nothing here stops the app working**, and two of them stand between
+it and other people's phones: three are limits to live with, two are corners
 nobody has checked, one came out of a readiness survey on 2026-11-27 and is
 about shipping rather than about the code, and one is a domain that stopped
 answering, found on 2026-12-05 while 2.0 was being made ready for review.
@@ -64,6 +64,7 @@ carry to somebody who cannot see it. Don't re-open it as a finding.
 | 3 | One warning on CI, not ours | nothing |
 | 4 | Watch sync between simulators | a check |
 | 5 | App Check is not enforced | a console switch |
+| 6 | Stand-ins and lighting whoever asks, on a phone | a check, and words |
 
 ---
 
@@ -100,6 +101,25 @@ without warnings of its own is now true rather than nearly true.
 
 `DEVELOPMENT.md` says `isReachable` can stay false on a paired, connected
 simulator pair. Application context may still get through. Nobody has checked.
+
+### 6. Stand-ins and lighting whoever asks, on a phone
+
+Both arrived on 2026-12-20 and both are covered by `StandInTests`, which is
+the state machine and not the screen. Nobody has yet watched a stand-in walk
+over on a device, or a lit cigarette answer an ask by itself.
+
+Two things are known without looking:
+
+- **Lighting whoever asks only works while the app is in front.** The asks
+  listener lives in the app, the app does not keep the screen awake, and there
+  is no server to answer on anybody's behalf. Somebody who lit up and locked
+  their phone still answers nobody. Closing that needs either the screen kept
+  on for the length of a cigarette, or the asker's device being allowed to
+  take a light from anybody lit who has said they give one - which is a
+  product decision, not a fix.
+- **The info panel does not mention stand-ins.** The flag (`StandIn.flag`) is
+  the whole of the disclosure, and the info panel still says the courtyard is
+  strangers. The words are the owner's.
 
 ---
 

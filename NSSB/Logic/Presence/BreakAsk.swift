@@ -7,10 +7,13 @@
 //
 // Addressed to the whole courtyard, never to a person. That is not politeness
 // for its own sake - it is what makes the feature work at all. Tapping one
-// stranger creates declining, and a declined ask is a wound at both ends; it
-// also means a cigarette in the presence floor would have to be able to
-// answer, and manufacturing presence is one thing while manufacturing a gift
-// is quite another.
+// stranger creates declining, and a declined ask is a wound at both ends.
+//
+// This used to go on to say that nothing made up would ever answer one,
+// because manufacturing a gift is another thing than manufacturing presence.
+// That held until 2026-12-20, when the owner decided an ask that nobody is
+// there to answer was the worse outcome: every few smokes a stand-in does
+// answer, and says that it is one. See `StandIn` in BreakPresence.swift.
 //
 // So the ask goes out, anyone lit can answer, the first one wins, and after
 // eight seconds you light your own - which is what happens most times in real

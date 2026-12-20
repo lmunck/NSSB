@@ -19,6 +19,8 @@ struct SettingsView: View {
                 
                 ReminderView(returnAction: returnAction)
                 
+                CourtyardSettingsView(returnAction: returnAction)
+                
                 SavingsView(costPer20: $data.costPer20, returnAction: returnAction)
                 
                 SettingsDesignView(design: $data.cigDesign, returnAction: returnAction)
@@ -32,6 +34,34 @@ struct SettingsView: View {
     }
     
     
+}
+
+/// The one thing about the courtyard that is a preference.
+///
+/// Kept in UserDefaults rather than in `NonSmokingData`: it is about this
+/// phone's courtyard, the watch has none, and a saved file or a share link
+/// has no business carrying it.
+struct CourtyardSettingsView: View {
+    
+    @AppStorage(PresenceRepository.autoLightKey) private var autoLight: Bool = true
+    
+    let returnAction: () -> Void
+    
+    var body: some View {
+        
+        VStack(alignment: .leading, spacing: 5) {
+            
+            Label("Courtyard", systemImage: "flame")
+                .labelStyle(LabelStyleReversed())
+                .font(.title)
+                .onTapGesture { returnAction() }
+            
+            Toggle("Light anyone who asks", isOn: $autoLight)
+                .font(.body)
+                .tint(Color.accent)
+        }
+        .frame(maxWidth: .infinity)
+    }
 }
 
 struct SettingsView_Previews: PreviewProvider {
