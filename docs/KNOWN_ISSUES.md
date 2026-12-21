@@ -108,15 +108,28 @@ Both arrived on 2026-12-20 and both are covered by `StandInTests`, which is
 the state machine and not the screen. Nobody has yet watched a stand-in walk
 over on a device, or a lit cigarette answer an ask by itself.
 
-Two things are known without looking:
+Lighting whoever asks at first ran only on the lighter's phone, and so stopped
+when that phone locked. On 2026-12-21 the offer moved onto the break itself
+(`BreakPresence.autoLight`): somebody asking takes a light from a break that
+says so and names it on their ask (`BreakAsk.giverBreakId`), and the lighter
+finds out from that ask when they next open the app. `TakenLightTests` covers
+both ends and `firebase/tests/asks.test.mjs` the rule that permits it.
 
-- **Lighting whoever asks only works while the app is in front.** The asks
-  listener lives in the app, the app does not keep the screen awake, and there
-  is no server to answer on anybody's behalf. Somebody who lit up and locked
-  their phone still answers nobody. Closing that needs either the screen kept
-  on for the length of a cigarette, or the asker's device being allowed to
-  take a light from anybody lit who has said they give one - which is a
-  product decision, not a fix.
+Things known without looking:
+
+- **The rules have to be deployed before a build with this in it ships.**
+  Until they are, the asker's write is refused and an ask simply waits its
+  eight seconds as it always did - nothing breaks, nothing new happens. They
+  are backwards compatible: 2.0 and 2.0.1 never name a break in an answer.
+  Deploying is `firebase/README.md`, and after it the write should be read
+  back from the server once, not assumed.
+- **A lighter who never opens the app again during that cigarette is never
+  told.** There is no push and no function to send one. The asker is lit and
+  has company either way; the lighter's half is only as good as their next
+  look at the screen.
+- **Only a lighter on a build with this in it can be taken from.** A break
+  published by 2.0 or 2.0.1 carries no offer, so it still answers only while
+  its app is in front.
 - **The info panel does not mention stand-ins.** The flag (`StandIn.flag`) is
   the whole of the disclosure, and the info panel still says the courtyard is
   strangers. The words are the owner's.

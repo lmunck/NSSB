@@ -141,6 +141,20 @@ struct BreakPresence: Codable, Equatable, Identifiable, CourtyardStranger {
     let tzOffset: Int
     
     let design: CigDesign
+    
+    /// True when this cigarette will light anybody who asks, whether or
+    /// not its owner is looking.
+    ///
+    /// The first version of lighting whoever asks ran on the lighter's
+    /// phone, and so stopped the moment that phone locked - which is what
+    /// a phone does a few seconds into a break. The document is still out
+    /// here for the whole five minutes, though, so the offer is written on
+    /// it instead: somebody asking reads it, takes the light, and says on
+    /// their ask whose it was. See `BreakAsk.giverBreakId`.
+    ///
+    /// Absent rather than false when it is off, and absent on every break
+    /// published before 2.1, which is the same thing.
+    var autoLight: Bool? = nil
 }
 
 extension BreakPresence {
@@ -156,7 +170,8 @@ extension BreakPresence {
         id: String = UUID().uuidString,
         uid: String,
         design: CigDesign,
-        shareCountry: Bool = true
+        shareCountry: Bool = true,
+        autoLight: Bool = false
     ) -> BreakPresence {
         
         // Never the title as it stands - see `courtyardName(for:)`.
@@ -170,8 +185,15 @@ extension BreakPresence {
             name: design.title,
             country: shareCountry ? Locale.current.region?.identifier : nil,
             tzOffset: TimeZone.current.secondsFromGMT(for: startedAt),
-            design: design
+            design: design,
+            autoLight: autoLight ? true : nil
         )
+    }
+    
+    /// Whether somebody asking may simply take a light from this one: it
+    /// says so, and there is enough of it left to be worth standing with.
+    func lendsALight(at now: Date = .now) -> Bool {
+        autoLight == true && isLive(at: now) && progress(at: now) < 0.95
     }
     
     /// 0 = just lit, 1 = gone out. The courtyard renders each cigarette at

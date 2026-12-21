@@ -213,6 +213,91 @@ describe('asks: answering one, exactly once', () => {
     })
 })
 
+describe('asks: taking a light from a cigarette that offers one', () => {
+
+    /// A break as `BreakPresence.starting` builds one, by the giver.
+    function aBreak({ autoLight, startedAt = new Date(), name = 'Ashen Heron' } = {}) {
+        const lit = {
+            ownerHash: hash(GIVER, 'b1'),
+            startedAt,
+            endsAt: new Date(startedAt.getTime() + minutes(5)),
+            name,
+            country: 'SE',
+            tzOffset: 3600,
+            design
+        }
+        return autoLight === undefined ? lit : { ...lit, autoLight }
+    }
+
+    /// What the asker writes when they take one: the same answer, plus
+    /// whose it was and when.
+    const taken = { ...theAnswer, giverBreakId: 'b1', claimedAt: new Date() }
+
+    beforeEach(async () => {
+        await setDoc(doc(as(ASKER), 'asks/a1'), anAsk('a1', ASKER))
+    })
+
+    it('lets the asker take a light from a break that offers one', async () => {
+        await setDoc(doc(as(GIVER), 'presence/b1'), aBreak({ autoLight: true }))
+        await assertSucceeds(updateDoc(doc(as(ASKER), 'asks/a1'), taken))
+    })
+
+    it('refuses taking one from a break that does not offer', async () => {
+        await setDoc(doc(as(GIVER), 'presence/b1'), aBreak())
+        await assertFails(updateDoc(doc(as(ASKER), 'asks/a1'), taken))
+    })
+
+    it('refuses taking one from a break that says it does not offer', async () => {
+        await setDoc(doc(as(GIVER), 'presence/b1'), aBreak({ autoLight: false }))
+        await assertFails(updateDoc(doc(as(ASKER), 'asks/a1'), taken))
+    })
+
+    it('refuses taking one from a break that is not there', async () => {
+        await assertFails(updateDoc(doc(as(ASKER), 'asks/a1'), taken))
+    })
+
+    it('refuses taking one from a break that has gone out', async () => {
+        const startedAt = new Date(Date.now() - minutes(10))
+        await plant(testEnv, 'presence/b1', aBreak({ autoLight: true, startedAt }))
+        await assertFails(updateDoc(doc(as(ASKER), 'asks/a1'), taken))
+    })
+
+    it('refuses taking one under a name the break does not have', async () => {
+        await setDoc(doc(as(GIVER), 'presence/b1'), aBreak({ autoLight: true }))
+        await assertFails(updateDoc(doc(as(ASKER), 'asks/a1'), { ...taken, giverName: 'Slate Tern' }))
+    })
+
+    it('still refuses the asker answering without naming a break', async () => {
+        await setDoc(doc(as(GIVER), 'presence/b1'), aBreak({ autoLight: true }))
+        await assertFails(updateDoc(doc(as(ASKER), 'asks/a1'), theAnswer))
+    })
+
+    it('refuses taking one twice', async () => {
+        await setDoc(doc(as(GIVER), 'presence/b1'), aBreak({ autoLight: true }))
+        await assertSucceeds(updateDoc(doc(as(ASKER), 'asks/a1'), taken))
+        await assertFails(updateDoc(doc(as(ASKER), 'asks/a1'), taken))
+    })
+
+    it('refuses somebody else naming a break in their answer', async () => {
+        await setDoc(doc(as(GIVER), 'presence/b1'), aBreak({ autoLight: true }))
+        await assertFails(updateDoc(doc(as(SOMEBODY_ELSE), 'asks/a1'), taken))
+    })
+
+    it('still lets somebody answer by hand while a break is offering', async () => {
+        await setDoc(doc(as(GIVER), 'presence/b1'), aBreak({ autoLight: true }))
+        await assertSucceeds(updateDoc(doc(as(GIVER), 'asks/a1'), theAnswer))
+    })
+
+    it('lets a break turn the offer off, after which nobody can take one', async () => {
+        // Republished as the app does it: the same break, whole, with the
+        // field left out.
+        const startedAt = new Date()
+        await setDoc(doc(as(GIVER), 'presence/b1'), aBreak({ autoLight: true, startedAt }))
+        await assertSucceeds(setDoc(doc(as(GIVER), 'presence/b1'), aBreak({ startedAt })))
+        await assertFails(updateDoc(doc(as(ASKER), 'asks/a1'), taken))
+    })
+})
+
 describe('asks: taking the bins out', () => {
 
     it('lets the asker delete their own ask', async () => {

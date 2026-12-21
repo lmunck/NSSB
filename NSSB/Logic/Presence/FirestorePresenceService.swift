@@ -28,6 +28,7 @@ final class FirestorePresenceService: PresenceService {
     private var listener: ListenerRegistration?
     private var ownAskListener: ListenerRegistration?
     private var asksListener: ListenerRegistration?
+    private var lightsListener: ListenerRegistration?
     private var ownWaitListener: ListenerRegistration?
     private var waitsListener: ListenerRegistration?
     private var uid: String?
@@ -340,6 +341,61 @@ final class FirestorePresenceService: PresenceService {
                 "giverCountry": giverCountry ?? NSNull(),
                 "giverTzOffset": giverTzOffset
             ])
+    }
+    
+    /// The asker's own answer, in the name of a break that offers one.
+    ///
+    /// Everything about the giver is copied from their document as this
+    /// device last saw it; the rules read the same document for themselves
+    /// and refuse the write unless it is lit, says it lights anybody who
+    /// asks, and is called what this says it is called.
+    func borrowLight(askId: String, from giver: BreakPresence, at: Date) async throws {
+        
+        guard uid != nil else { throw PresenceError.notSignedIn }
+        
+        let design = try Firestore.Encoder().encode(giver.design)
+        
+        try await db.collection(asksCollection)
+            .document(askId)
+            .updateData([
+                "claimed": true,
+                "giverName": giver.name,
+                "giverDesign": design,
+                "giverProgress": giver.progress(at: at),
+                "giverCountry": giver.country ?? NSNull(),
+                "giverTzOffset": giver.tzOffset,
+                "giverBreakId": giver.id,
+                "claimedAt": Timestamp(date: at)
+            ])
+    }
+    
+    /// An equality on one field, so it needs no index of its own, and it
+    /// matches nothing at all until somebody takes a light.
+    func observeLightsTaken(from breakId: String, onChange: @escaping ([BreakAsk]) -> Void) {
+        
+        stopObservingLightsTaken()
+        
+        lightsListener = db.collection(asksCollection)
+            .whereField("giverBreakId", isEqualTo: breakId)
+            .addSnapshotListener { snapshot, error in
+                
+                if let error = error {
+                    Log.presence.error("Presence - lights listener error: \(error.localizedDescription)")
+                    return
+                }
+                
+                guard let documents = snapshot?.documents else { return }
+                
+                onChange(documents.compactMap { document in
+                    guard let ask = try? document.data(as: BreakAsk.self), ask.claimed else { return nil }
+                    return ask
+                })
+            }
+    }
+    
+    func stopObservingLightsTaken() {
+        lightsListener?.remove()
+        lightsListener = nil
     }
     
     func withdrawAsk(id: String) async throws {

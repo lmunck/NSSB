@@ -92,6 +92,20 @@ protocol PresenceService: AnyObject {
         giverTzOffset: Int
     ) async throws
 
+    /// Answers your own ask from a cigarette that lights anybody who asks.
+    ///
+    /// The one case in which the asker writes the answer. The rules check
+    /// that `giver` is a break that is still lit and carries the flag, so
+    /// this cannot be used to help yourself to a light nobody offered.
+    /// Throws when somebody got there first, exactly as `claimAsk` does.
+    func borrowLight(askId: String, from giver: BreakPresence, at: Date) async throws
+    
+    /// Asks that were answered in the name of your break while you were
+    /// not looking. Attached for the length of a break that offers.
+    func observeLightsTaken(from breakId: String, onChange: @escaping ([BreakAsk]) -> Void)
+    
+    func stopObservingLightsTaken()
+
     /// Removes your own ask - answered, timed out, or cancelled. Same
     /// reasoning as `withdraw`: nothing else will.
     func withdrawAsk(id: String) async throws
@@ -243,6 +257,22 @@ final class SimulatedPresenceService: PresenceService {
         Log.presence.debug("Presence - published \(presence.name), ends \(presence.endsAt)")
     }
     
+    /// Everything this device has published and not withdrawn, for a test
+    /// to read back.
+    var publishedBreaks: [BreakPresence] { Array(published.values) }
+    
+    /// Somebody else walks out, or changes something about themselves.
+    ///
+    /// For tests: the invented crowd is fixed at the moment it is first
+    /// looked at, and a test of what one stranger does needs that stranger
+    /// rather than four at random.
+    func strangerPublishes(_ presence: BreakPresence) {
+        strangers[presence.id] = presence
+        emit()
+    }
+    
+    private var strangers: [String: BreakPresence] = [:]
+    
     func withdraw(id: String) async throws {
         published[id] = nil
         Log.presence.debug("Presence - withdrew \(id)")
@@ -357,6 +387,40 @@ final class SimulatedPresenceService: PresenceService {
         emitOwnAsk()
     }
     
+    func borrowLight(askId: String, from giver: BreakPresence, at: Date) async throws {
+        
+        guard var ask = asks[askId], ask.claimed == false else {
+            throw PresenceError.askAlreadyAnswered
+        }
+        
+        ask.claimed = true
+        ask.giverName = giver.name
+        ask.giverDesign = giver.design
+        ask.giverProgress = giver.progress(at: at)
+        ask.giverCountry = giver.country
+        ask.giverTzOffset = giver.tzOffset
+        ask.giverBreakId = giver.id
+        ask.claimedAt = at
+        asks[askId] = ask
+        
+        emitAsks()
+        emitOwnAsk()
+    }
+    
+    private var lightsTakenFrom: String?
+    private var onLightsTaken: (([BreakAsk]) -> Void)?
+    
+    func observeLightsTaken(from breakId: String, onChange: @escaping ([BreakAsk]) -> Void) {
+        lightsTakenFrom = breakId
+        onLightsTaken = onChange
+        emitAsks()
+    }
+    
+    func stopObservingLightsTaken() {
+        lightsTakenFrom = nil
+        onLightsTaken = nil
+    }
+    
     func withdrawAsk(id: String) async throws {
         asks[id] = nil
         emitAsks()
@@ -379,6 +443,10 @@ final class SimulatedPresenceService: PresenceService {
         }
         
         onAsksChange?(Array(open))
+        
+        if let breakId = lightsTakenFrom {
+            onLightsTaken?(asks.values.filter { $0.claimed && $0.giverBreakId == breakId })
+        }
     }
     
     // MARK: Waiting for company
@@ -478,7 +546,7 @@ final class SimulatedPresenceService: PresenceService {
     private func emit() {
         
         let now = Date.now
-        let others = sample
+        let others = (sample + strangers.values)
             .filter { $0.isLive(at: now) }
             .prefix(limit)
         

@@ -61,6 +61,25 @@ struct BreakAsk: Codable, Equatable, Identifiable, CourtyardStranger {
     /// shows a flag and their local clock exactly as the courtyard does.
     var giverCountry: String?
     var giverTzOffset: Int?
+    
+    /// The break the light came from, when the asker took it rather than
+    /// being handed it.
+    ///
+    /// A cigarette can say it lights anybody who asks
+    /// (`BreakPresence.autoLight`), and its owner's phone is usually locked
+    /// by the time anybody does. So the asker answers their own ask in that
+    /// cigarette's name - the rules allow it for a break that is lit and
+    /// says so, and for nothing else - and leaves the ask standing instead
+    /// of deleting it, because this field is how the lighter finds out:
+    /// they look for asks that name their break when they next look at all.
+    ///
+    /// Nil on an ask somebody answered by hand, which is deleted the moment
+    /// it is answered and has nobody left to tell.
+    var giverBreakId: String? = nil
+    
+    /// When the light was taken, so the lighter coming back a minute later
+    /// draws the asker's cigarette a minute burnt rather than fresh.
+    var claimedAt: Date? = nil
 }
 
 extension BreakAsk {

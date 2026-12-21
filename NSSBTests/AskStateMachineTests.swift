@@ -674,3 +674,234 @@ final class StandInTests: XCTestCase {
         XCTFail("timed out waiting for \(what)")
     }
 }
+
+// MARK: - A light taken rather than given
+
+/// Lighting whoever asks, with the lighter's phone in their pocket: the
+/// offer is on their break, the asker takes it, and the lighter finds out
+/// when they next look.
+@MainActor
+final class TakenLightTests: XCTestCase {
+
+    private var service: SimulatedPresenceService!
+
+    override func setUp() async throws {
+        UserDefaults.standard.removeObject(forKey: "presence.liveBreakId")
+        UserDefaults.standard.removeObject(forKey: "presence.liveBreakStart")
+        service = SimulatedPresenceService(crowd: 0)
+    }
+
+    override func tearDown() async throws {
+        BreakAsk.window = 8
+        service = nil
+    }
+
+    // MARK: Asking
+
+    func testAnAskTakesALightFromACigaretteThatOffersOne() async throws {
+
+        let lender = stranger("Ashen Heron", offers: true, burnt: 0.4)
+        service.strangerPublishes(lender)
+
+        let repository = try await self.repository()
+        await repository.askForALight(design: design())
+
+        try await waitUntil("the light to be taken") {
+            if case .lit = repository.ask { return true }
+            return false
+        }
+
+        guard case .lit(let giver) = repository.ask else { return XCTFail("not lit") }
+        XCTAssertEqual(giver.name, lender.name)
+        XCTAssertEqual(giver.progress, 0.4, accuracy: 0.05, "they are as far down theirs as they are")
+
+        // The ask is how the lighter finds out, so it is still there.
+        XCTAssertEqual(service.askIds.count, 1)
+
+        repository.handoffFinished()
+        XCTAssertEqual(repository.company.companions.map(\.name), [lender.name])
+
+        // And it goes when the cigarette it lit does.
+        await repository.breakStarted(at: .now, design: design())
+        await repository.breakEnded()
+        try await waitUntil("the ask to be taken down") { self.service.askIds.isEmpty }
+    }
+
+    func testAnAskLeavesACigaretteAloneThatDoesNotOffer() async throws {
+
+        service.strangerPublishes(stranger("Ashen Heron", offers: false, burnt: 0.4))
+
+        let repository = try await self.repository()
+        await repository.askForALight(design: design())
+
+        try await Task.sleep(nanoseconds: 250_000_000)
+
+        XCTAssertTrue(repository.ask.isAsking, "nobody offered, so it is still a question")
+    }
+
+    func testNobodyTakesALightFromTheLastOfSomebodysCigarette() async throws {
+
+        service.strangerPublishes(stranger("Ashen Heron", offers: true, burnt: 0.97))
+
+        let repository = try await self.repository()
+        await repository.askForALight(design: design())
+
+        try await Task.sleep(nanoseconds: 250_000_000)
+
+        XCTAssertTrue(repository.ask.isAsking)
+    }
+
+    // MARK: Offering
+
+    func testABreakSaysWhetherItOffers() async throws {
+
+        let offering = try await self.repository(autoLight: true)
+        await offering.breakStarted(at: .now, design: design())
+        XCTAssertEqual(service.publishedBreaks.first?.autoLight, true)
+        await offering.breakEnded()
+
+        let keeping = try await self.repository(autoLight: false)
+        await keeping.breakStarted(at: .now, design: design())
+        XCTAssertNil(try XCTUnwrap(service.publishedBreaks.first).autoLight)
+    }
+
+    func testSomebodyWhoTookALightAMinuteAgoIsBesideYouWhenYouLook() async throws {
+
+        let repository = try await self.repository(autoLight: true)
+        await repository.breakStarted(at: .now.addingTimeInterval(-120), design: design())
+        let mine = try XCTUnwrap(service.publishedBreaks.first)
+
+        let theirs = taken("Papery Kestrel", from: mine, ago: 60)
+        try await service.openAsk(theirs)
+
+        try await waitUntil("them to be beside you") { repository.company.companions.isEmpty == false }
+
+        let beside = try XCTUnwrap(repository.company.companions.first)
+        XCTAssertEqual(beside.name, theirs.name)
+        XCTAssertEqual(beside.progress(), 60 / Date.breakLength, accuracy: 0.05, "a minute into theirs, not fresh")
+        XCTAssertNil(repository.giving, "nothing to play: it happened a minute ago")
+    }
+
+    func testALightTakenAsYouLookPlaysLikeOneYouGave() async throws {
+
+        let repository = try await self.repository(autoLight: true)
+        await repository.breakStarted(at: .now.addingTimeInterval(-120), design: design())
+        let mine = try XCTUnwrap(service.publishedBreaks.first)
+
+        let theirs = taken("Papery Kestrel", from: mine, ago: 0)
+        try await service.openAsk(theirs)
+
+        try await waitUntil("the handoff") { repository.giving?.id == theirs.id }
+
+        repository.offerFinished()
+        XCTAssertEqual(repository.company.companions.map(\.name), [theirs.name])
+    }
+
+    func testOnlyTheLatestOfSeveralComesToStandWithYou() async throws {
+
+        // A break the app was killed during is republished under the id it
+        // had, which is what lets both asks be there before anything is
+        // listening - as they would be for somebody coming back to the app.
+        let startedAt = Date.now.addingTimeInterval(-200)
+        UserDefaults.standard.set("the-break", forKey: "presence.liveBreakId")
+        UserDefaults.standard.set(startedAt.timeIntervalSince1970, forKey: "presence.liveBreakStart")
+
+        let mine = BreakPresence.starting(at: startedAt, id: "the-break", uid: "me", design: design())
+        let earlier = taken("Papery Kestrel", from: mine, ago: 150)
+        let later = taken("Charcoal Gull", from: mine, ago: 40)
+        try await service.openAsk(earlier)
+        try await service.openAsk(later)
+
+        let repository = try await self.repository(autoLight: true)
+        await repository.breakStarted(at: startedAt, design: design(title: "Papery Kestrel"))
+        XCTAssertEqual(service.publishedBreaks.map(\.id), ["the-break"])
+
+        try await waitUntil("somebody to be beside you") { repository.company.companions.isEmpty == false }
+        try await Task.sleep(nanoseconds: 50_000_000)
+
+        XCTAssertEqual(repository.company.companions.map(\.id), [later.id])
+    }
+
+    func testTheyGoWhenTheirAskDoes() async throws {
+
+        let repository = try await self.repository(autoLight: true)
+        await repository.breakStarted(at: .now.addingTimeInterval(-120), design: design())
+        let mine = try XCTUnwrap(service.publishedBreaks.first)
+
+        let theirs = taken("Papery Kestrel", from: mine, ago: 60)
+        try await service.openAsk(theirs)
+        try await waitUntil("them to be beside you") { repository.company.companions.isEmpty == false }
+
+        // They stubbed theirs out, which takes the ask with it.
+        try await service.withdrawAsk(id: theirs.id)
+
+        try await waitUntil("them to go back in") { repository.company.companions.isEmpty }
+    }
+
+    func testABreakThatDoesNotOfferHearsNothing() async throws {
+
+        let repository = try await self.repository(autoLight: false)
+        await repository.breakStarted(at: .now.addingTimeInterval(-120), design: design())
+        let mine = try XCTUnwrap(service.publishedBreaks.first)
+
+        try await service.openAsk(taken("Papery Kestrel", from: mine, ago: 60))
+        try await Task.sleep(nanoseconds: 150_000_000)
+
+        XCTAssertTrue(repository.company.companions.isEmpty)
+    }
+
+    // MARK: - Helpers
+
+    private func repository(autoLight: Bool = false) async throws -> PresenceRepository {
+        let repository = PresenceRepository(service: service, autoLight: autoLight)
+        repository.autoLightBeat = 0.05
+        repository.borrowBeat = 0.05
+        await repository.start()
+        return repository
+    }
+
+    private func design(title: String = "Charcoal Gull") -> CigDesign {
+        var design = CigDesign()
+        design.title = title
+        return design
+    }
+
+    /// Somebody else's lit cigarette, `burnt` of the way down.
+    private func stranger(_ name: String, offers: Bool, burnt: Double) -> BreakPresence {
+        BreakPresence.starting(
+            at: .now.addingTimeInterval(-burnt * Date.breakLength),
+            uid: "a-stranger",
+            design: design(title: name),
+            autoLight: offers
+        )
+    }
+
+    /// Somebody else's ask, answered in the name of `mine` that long ago.
+    private func taken(_ name: String, from mine: BreakPresence, ago: TimeInterval) -> BreakAsk {
+        let when = Date.now.addingTimeInterval(-ago)
+        var ask = BreakAsk.opening(at: when.addingTimeInterval(-2), uid: "a-stranger", design: design(title: name))
+        ask.claimed = true
+        ask.giverName = mine.name
+        ask.giverDesign = mine.design
+        ask.giverProgress = mine.progress(at: when)
+        ask.giverBreakId = mine.id
+        ask.claimedAt = when
+        return ask
+    }
+
+    private func waitUntil(
+        _ what: String,
+        timeout: TimeInterval = 2,
+        _ condition: () -> Bool
+    ) async throws {
+
+        let deadline = Date.now.addingTimeInterval(timeout)
+
+        while Date.now < deadline {
+            if condition() { return }
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+
+        XCTFail("timed out waiting for \(what)")
+    }
+}
