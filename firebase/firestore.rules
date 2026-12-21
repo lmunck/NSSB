@@ -75,6 +75,18 @@ service cloud.firestore {
                     );
     }
 
+    // Whether a break is offering a light to anybody who asks: it exists,
+    // it is still burning, it says so, and it is called what the answer
+    // says the giver is called. One document read, and only on the one write
+    // that takes a light rather than being handed it.
+    function lends(breakId, giverName) {
+      let path = /databases/$(database)/documents/presence/$(breakId);
+      return exists(path)
+             && get(path).data.get('autoLight', false) == true
+             && get(path).data.endsAt > request.time
+             && get(path).data.name == giverName;
+    }
+
     // An open request for a light. Eight seconds long, and addressed to the
     // whole courtyard rather than to a person - so nobody is singled out,
     // nobody declines anybody, and nothing in the presence floor ever has to
@@ -108,8 +120,21 @@ service cloud.firestore {
       allow update: if request.auth != null
                     && resource.data.claimed == false
                     && request.resource.data.claimed == true
-                    // You may not answer your own ask.
-                    && resource.data.askerHash != hashing.sha256(request.auth.uid + askId).toHexString().lower()
+                    // You may not answer your own ask - unless the light
+                    // is one that was offered to anybody. A break can say it
+                    // lights whoever asks, and its owner's phone is usually
+                    // locked by the time somebody does, so nothing of theirs
+                    // is running to write the answer. The asker writes it
+                    // instead, naming the break, and `lends` checks that the
+                    // break said so. Somebody else answering may not name a
+                    // break at all: that field is how a lighter finds out a
+                    // light was taken, and nobody gets to put words in it.
+                    && (
+                      resource.data.askerHash != hashing.sha256(request.auth.uid + askId).toHexString().lower()
+                        ? !('giverBreakId' in request.resource.data)
+                        : (request.resource.data.giverBreakId is string
+                           && lends(request.resource.data.giverBreakId, request.resource.data.giverName))
+                    )
                     // Everything about the ask itself is immutable.
                     && request.resource.data.askerHash == resource.data.askerHash
                     && request.resource.data.createdAt == resource.data.createdAt

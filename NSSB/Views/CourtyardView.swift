@@ -18,8 +18,9 @@ struct CourtyardView: View {
     
     /// Breaks that have already ended. Drawn as what they are - cigarettes
     /// burned down to the filter, very dim - rather than dressed up as people
-    /// who are still here. The courtyard is never completely dark, and
-    /// nothing on screen claims someone is present who is not.
+    /// who are still here. The courtyard is never completely dark: when
+    /// fewer than two or three real ones are still warm, the rest are made
+    /// up on this device. See `StandIn`.
     let echoes: [BreakPresence]
     
     /// People standing out here with an unlit cigarette, asking.
@@ -392,6 +393,10 @@ extension CourtyardStranger {
     /// A flag from the region code, never from GPS. Nil when they chose not
     /// to say, or when the code is not a region we can render.
     var flag: String? {
+        
+        // Somebody the app made up says so, in the place a real stranger
+        // says where they are. See `StandIn`.
+        if isStandIn { return StandIn.flag }
         
         guard let country = country, country.count == 2 else { return nil }
         

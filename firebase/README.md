@@ -61,6 +61,9 @@ that must not be left to the client:
   break, so a name cannot be swapped and a break cannot be extended mid-break
 - an ask and a wait each permit exactly one `claimed` / `paired` transition,
   so the race between two people answering is settled by the server
+- an asker may answer their own ask only in the name of a break that is still
+  lit and says it lights anybody who asks (`autoLight`), and nobody else may
+  name a break in an answer at all
 - every other path is denied, `stats/` included — the scheduled function that
   was going to write one was never needed, and never written
 

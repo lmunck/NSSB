@@ -277,6 +277,11 @@ project, so there is no need to unpick the plist to get a crowd. `0` is a
 real answer and means an empty courtyard — it is not the same as leaving the
 argument off, which goes to Firestore as usual.
 
+Nobody else is made up while it is on: the app's own stand-ins (`StandIn` in
+`BreakPresence.swift` - the ones a shipped build sends out every second or
+third smoke, and the embers it tops up) are switched off under `-NSSBCrowd`,
+so a picture taken of nine people has nine people in it.
+
 One thing to expect: the stand-in honours the query cap it is given, so
 `-NSSBCrowd 40` puts 20 on screen and draws 14 of those; past the query cap
 is `RenderTests`' job, which has no service under it at all.

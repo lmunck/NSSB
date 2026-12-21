@@ -7,10 +7,13 @@
 //
 // Addressed to the whole courtyard, never to a person. That is not politeness
 // for its own sake - it is what makes the feature work at all. Tapping one
-// stranger creates declining, and a declined ask is a wound at both ends; it
-// also means a cigarette in the presence floor would have to be able to
-// answer, and manufacturing presence is one thing while manufacturing a gift
-// is quite another.
+// stranger creates declining, and a declined ask is a wound at both ends.
+//
+// This used to go on to say that nothing made up would ever answer one,
+// because manufacturing a gift is another thing than manufacturing presence.
+// That held until 2026-12-20, when the owner decided an ask that nobody is
+// there to answer was the worse outcome: every few smokes a stand-in does
+// answer, and says that it is one. See `StandIn` in BreakPresence.swift.
 //
 // So the ask goes out, anyone lit can answer, the first one wins, and after
 // eight seconds you light your own - which is what happens most times in real
@@ -58,6 +61,25 @@ struct BreakAsk: Codable, Equatable, Identifiable, CourtyardStranger {
     /// shows a flag and their local clock exactly as the courtyard does.
     var giverCountry: String?
     var giverTzOffset: Int?
+    
+    /// The break the light came from, when the asker took it rather than
+    /// being handed it.
+    ///
+    /// A cigarette can say it lights anybody who asks
+    /// (`BreakPresence.autoLight`), and its owner's phone is usually locked
+    /// by the time anybody does. So the asker answers their own ask in that
+    /// cigarette's name - the rules allow it for a break that is lit and
+    /// says so, and for nothing else - and leaves the ask standing instead
+    /// of deleting it, because this field is how the lighter finds out:
+    /// they look for asks that name their break when they next look at all.
+    ///
+    /// Nil on an ask somebody answered by hand, which is deleted the moment
+    /// it is answered and has nobody left to tell.
+    var giverBreakId: String? = nil
+    
+    /// When the light was taken, so the lighter coming back a minute later
+    /// draws the asker's cigarette a minute burnt rather than fresh.
+    var claimedAt: Date? = nil
 }
 
 extension BreakAsk {

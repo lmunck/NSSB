@@ -1,7 +1,7 @@
 # Known issues
 
-Six. **Nothing here stops the app working**, and two of them stand between
-it and other people's phones: three are limits to live with, one is a corner
+Seven. **Nothing here stops the app working**, and two of them stand between
+it and other people's phones: three are limits to live with, two are corners
 nobody has checked, one came out of a readiness survey on 2026-11-27 and is
 about shipping rather than about the code, and one is a domain that stopped
 answering, found on 2026-12-05 while 2.0 was being made ready for review.
@@ -64,6 +64,7 @@ carry to somebody who cannot see it. Don't re-open it as a finding.
 | 3 | One warning on CI, not ours | nothing |
 | 4 | Watch sync between simulators | a check |
 | 5 | App Check is not enforced | a console switch |
+| 6 | Stand-ins and lighting whoever asks, on a phone | a check, and words |
 
 ---
 
@@ -100,6 +101,38 @@ without warnings of its own is now true rather than nearly true.
 
 `DEVELOPMENT.md` says `isReachable` can stay false on a paired, connected
 simulator pair. Application context may still get through. Nobody has checked.
+
+### 6. Stand-ins and lighting whoever asks, on a phone
+
+Both arrived on 2026-12-20 and both are covered by `StandInTests`, which is
+the state machine and not the screen. Nobody has yet watched a stand-in walk
+over on a device, or a lit cigarette answer an ask by itself.
+
+Lighting whoever asks at first ran only on the lighter's phone, and so stopped
+when that phone locked. On 2026-12-21 the offer moved onto the break itself
+(`BreakPresence.autoLight`): somebody asking takes a light from a break that
+says so and names it on their ask (`BreakAsk.giverBreakId`), and the lighter
+finds out from that ask when they next open the app. `TakenLightTests` covers
+both ends and `firebase/tests/asks.test.mjs` the rule that permits it.
+
+Things known without looking:
+
+- **The rules have to be deployed before a build with this in it ships.**
+  Until they are, the asker's write is refused and an ask simply waits its
+  eight seconds as it always did - nothing breaks, nothing new happens. They
+  are backwards compatible: 2.0 and 2.0.1 never name a break in an answer.
+  Deploying is `firebase/README.md`, and after it the write should be read
+  back from the server once, not assumed.
+- **A lighter who never opens the app again during that cigarette is never
+  told.** There is no push and no function to send one. The asker is lit and
+  has company either way; the lighter's half is only as good as their next
+  look at the screen.
+- **Only a lighter on a build with this in it can be taken from.** A break
+  published by 2.0 or 2.0.1 carries no offer, so it still answers only while
+  its app is in front.
+- **The info panel does not mention stand-ins.** The flag (`StandIn.flag`) is
+  the whole of the disclosure, and the info panel still says the courtyard is
+  strangers. The words are the owner's.
 
 ---
 

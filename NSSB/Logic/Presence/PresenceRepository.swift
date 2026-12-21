@@ -24,8 +24,9 @@ final class PresenceRepository: ObservableObject {
     @Published private(set) var courtyard: [BreakPresence] = []
     
     /// Breaks that ended in the last hour, shown as dying embers so the
-    /// courtyard is never completely dark. Real people, real cigarettes -
-    /// just not this minute. Disclosed in the info panel.
+    /// courtyard is never completely dark. Real people, real cigarettes,
+    /// just not this minute - topped up to two or three with ones made up
+    /// on this device when fewer than that are still warm. See `StandIn`.
     @Published private(set) var echoes: [BreakPresence] = []
     
     /// Nil until the first successful sign-in.
@@ -137,8 +138,140 @@ final class PresenceRepository: ObservableObject {
     /// of the code never has to think about it.
     var shareCountry: Bool = true
     
-    init(service: PresenceService? = nil) {
+    // MARK: Lighting whoever asks, without being asked twice
+    
+    /// Where the setting is kept. On unless somebody turns it off.
+    static let autoLightKey = "courtyard.autoLight"
+    
+    /// Fixed for a repository that was handed its service, which is a
+    /// test's: it does what the test tells it and nothing by itself. Nil
+    /// for the app's own, which follows the setting.
+    private let autoLightFixed: Bool?
+    
+    /// Whether a lit cigarette answers an ask by itself.
+    ///
+    /// An ask lives eight seconds, and it turned out that almost nobody who
+    /// is lit is watching the courtyard for those eight seconds - they lit
+    /// up and looked away, which is what a break is for. So asks went
+    /// unanswered in a courtyard with people in it. With this on, being lit
+    /// and having the app open is the whole of the offer.
+    ///
+    /// It can only act while the app is in front. Nothing here runs once
+    /// the phone has locked, and there is no server to do it instead.
+    var autoLight: Bool {
+        if let fixed = autoLightFixed { return fixed }
+        return UserDefaults.standard.object(forKey: Self.autoLightKey) as? Bool ?? true
+    }
+    
+    /// How long somebody asking is left standing there before your
+    /// cigarette goes over by itself. Long enough to see them ask, which is
+    /// what makes the walk over read as an answer rather than a glitch.
+    var autoLightBeat: TimeInterval = 1
+    
+    private var autoLightTask: Task<Void, Never>?
+    
+    // MARK: Taking a light from a cigarette that offers one
+    
+    /// How long your ask is left for somebody to answer by hand before you
+    /// take a light from a cigarette that says anybody may. Longer than
+    /// `autoLightBeat`, so a lighter whose phone is awake gets there first
+    /// and the two of you see the same handoff.
+    var borrowBeat: TimeInterval = 2
+    
+    private var borrowTask: Task<Void, Never>?
+    
+    /// Your own asks that were answered by taking a light, and so were
+    /// left standing for the lighter to find. Removed when your break ends.
+    private var keptAsks: [String] = []
+    
+    /// Asks answered in your break's name that have already been dealt
+    /// with, so a snapshot repeating them changes nothing.
+    private var lightsSeen: Set<String> = []
+    
+    /// Whoever is beside you because they took a light while you were not
+    /// looking, by the ask that says so.
+    private var lentTo: Set<String> = []
+    
+    /// Held for as long as the repository is, which is as long as the app
+    /// is running. The block holds it weakly, so there is nothing to undo.
+    private var settingsWatch: NSObjectProtocol?
+    
+    // MARK: Stand-ins
+    
+    /// Nil when nobody is ever made up: tests, and the invented crowd.
+    private let standIns: StandInSchedule?
+    
+    /// The courtyard as the listener last reported it, before anybody was
+    /// added to it. Whether a stand-in comes out is decided on this, never
+    /// on `courtyard` - or one stand-in would keep the next from appearing
+    /// by being counted as the company it was sent to provide.
+    private var realCourtyard: [BreakPresence] = []
+    
+    /// The stand-in who is lit and out there, if one is.
+    private var standIn: BreakPresence?
+    
+    /// The stand-in who is asking, for the eight seconds they ask.
+    private var standInAsk: BreakAsk?
+    
+    /// Made-up embers, kept so that coming back to the app does not
+    /// rearrange the dark.
+    private var standInEmbers: [BreakPresence] = []
+    
+    /// Rolled once, so the floor does not move between two looks.
+    private let emberFloor: Int
+    
+    /// A stand-in has been part of the smoke now under way or coming up.
+    private var standInCameOut = false
+    
+    /// Whether this smoke's stand-in shows up before anything happens.
+    /// Rolled once per smoke rather than per snapshot, or enough snapshots
+    /// would always come up heads.
+    private var standInIsEarly: Bool?
+    
+    private var standInLeaves: Task<Void, Never>?
+    private var standInAnswer: Task<Void, Never>?
+    private var standInArrival: Task<Void, Never>?
+    private var standInAskEnds: Task<Void, Never>?
+    
+    /// - Parameters:
+    ///   - service: nil for the app's own backend.
+    ///   - standIns: nil for the default - on for the app's own backend,
+    ///     off for a service that was passed in.
+    ///   - autoLight: nil for the default - the setting for the app's own
+    ///     backend, off for a service that was passed in.
+    init(service: PresenceService? = nil,
+         standIns: StandInSchedule? = nil,
+         autoLight: Bool? = nil) {
+        
         self.service = service ?? PresenceRepository.defaultService()
+        
+        var schedule = standIns
+        if schedule == nil, service == nil {
+            schedule = StandInSchedule()
+            #if DEBUG
+            // An invented crowd is asked for so that a picture can be taken
+            // of exactly that many people.
+            if DebugCrowd.requested != nil { schedule = nil }
+            #endif
+        }
+        self.standIns = schedule
+        self.emberFloor = schedule.map { Int.random(in: $0.embers) } ?? 0
+        
+        self.autoLightFixed = autoLight ?? (service == nil ? nil : false)
+        
+        // The setting can be turned off with a cigarette lit, and a break
+        // that goes on offering a light after its owner said not to is the
+        // one thing this must not do. Only the app's own repository follows
+        // the setting, so only it has anything to watch.
+        if autoLightFixed == nil {
+            settingsWatch = NotificationCenter.default.addObserver(
+                forName: UserDefaults.didChangeNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in await self?.autoLightChanged() }
+            }
+        }
     }
     
     /// Firestore when the package and a GoogleService-Info.plist are both
@@ -236,6 +369,8 @@ final class PresenceRepository: ObservableObject {
             Log.presence.error("Presence - echoes failed: \(error.localizedDescription)")
         }
         
+        keepTheDarkWarm()
+        
         // Take a few bins out while we are here. Nothing else will.
         do {
             let swept = try await service.sweepStale(olderThan: echoWindow + 60, limit: 5)
@@ -326,8 +461,10 @@ final class PresenceRepository: ObservableObject {
 
         service.observeCourtyard(limit: courtyardLimit) { [weak self] others in
             Task { @MainActor in
-                self?.courtyard = others
+                self?.realCourtyard = others
                 self?.courtyardSeen = true
+                self?.drawCourtyard()
+                self?.standInMayComeOutEarly()
 
                 if others.isEmpty {
                     Log.presence.debug("Presence - courtyard: nobody else out there")
@@ -360,6 +497,7 @@ final class PresenceRepository: ObservableObject {
 
         service.stopObservingCourtyard()
         self.courtyard = []
+        self.realCourtyard = []
         self.courtyardSeen = false
         self.echoes = []
 
@@ -406,7 +544,8 @@ final class PresenceRepository: ObservableObject {
             id: isSameBreak ? storedBreakId : UUID().uuidString,
             uid: uid,
             design: design,
-            shareCountry: shareCountry
+            shareCountry: shareCountry,
+            autoLight: autoLight
         )
         
         do {
@@ -417,6 +556,8 @@ final class PresenceRepository: ObservableObject {
             
             if isSameBreak {
                 Log.presence.debug("Presence - resumed \(presence.name) at its real burn position")
+            } else {
+                smokeCounted()
             }
             
             await refreshCount()
@@ -433,9 +574,17 @@ final class PresenceRepository: ObservableObject {
             // Your cigarette is lit, so you are now somebody who can answer.
             service.observeAsks(limit: askLimit) { [weak self] asks in
                 Task { @MainActor in
-                    self?.offers = asks
+                    guard let self = self else { return }
+                    
+                    // The stand-in who is asking is not in any snapshot,
+                    // so a snapshot must not be what removes them.
+                    let standing = self.standInAsk.map { [$0] } ?? []
+                    self.offers = asks + standing.filter { $0.isOpen() }
+                    self.lightWhoeverIsAsking()
                 }
             }
+            
+            watchForLightsTaken()
             
         } catch {
             Log.presence.error("Presence - publish failed: \(error.localizedDescription)")
@@ -457,9 +606,21 @@ final class PresenceRepository: ObservableObject {
 
         service.stopObservingAsks()
         service.stopObservingWaits()
+        service.stopObservingLightsTaken()
         self.offers = []
         self.giving = nil
         self.waiting = []
+        self.lightsSeen = []
+        self.lentTo = []
+        
+        // An ask you answered by taking a light was left standing so the
+        // lighter could find it. They finished before you did, so there is
+        // nobody left to tell.
+        let kept = keptAsks
+        keptAsks = []
+        if kept.isEmpty == false {
+            Task { for id in kept { await removeOwnAsk(id: id) } }
+        }
         
         // The next unlit cigarette starts over, and can ask again.
         //
@@ -475,6 +636,17 @@ final class PresenceRepository: ObservableObject {
         handoffNet = nil
         offerNet?.cancel()
         offerNet = nil
+        autoLightTask?.cancel()
+        autoLightTask = nil
+        borrowTask?.cancel()
+        borrowTask = nil
+        standInAnswer?.cancel()
+        standInAnswer = nil
+        standInArrival?.cancel()
+        standInArrival = nil
+        standInAskEnds?.cancel()
+        standInAskEnds = nil
+        standInAsk = nil
         reaching = false
         if case .idle = ask {} else { self.ask = .idle }
         
@@ -640,6 +812,9 @@ final class PresenceRepository: ObservableObject {
         self.ask = .asking(outgoing)
         Log.presence.debug("Presence - asked the courtyard for a light")
         
+        standInMayAnswer(outgoing)
+        mayTakeALight(for: outgoing)
+        
         service.observeOwnAsk(id: outgoing.id) { [weak self] incoming in
             Task { @MainActor in
                 self?.ownAskChanged(incoming)
@@ -665,6 +840,10 @@ final class PresenceRepository: ObservableObject {
         
         askTimeout?.cancel()
         askTimeout = nil
+        standInAnswer?.cancel()
+        standInAnswer = nil
+        borrowTask?.cancel()
+        borrowTask = nil
         service.stopObservingOwnAsk()
         
         Log.presence.debug("Presence - \(giver.name) gave you a light")
@@ -679,7 +858,15 @@ final class PresenceRepository: ObservableObject {
         
         // Answered means finished. Nothing is left behind, and nobody else
         // can offer a light to an ask that has already been granted.
-        Task { await removeOwnAsk(id: incoming.id) }
+        //
+        // Unless the light was taken rather than given. Then the ask is the
+        // only way the lighter will ever hear of it, so it stays until this
+        // cigarette is finished - see `BreakAsk.giverBreakId`.
+        if incoming.giverBreakId != nil {
+            keptAsks.append(incoming.id)
+        } else {
+            Task { await removeOwnAsk(id: incoming.id) }
+        }
     }
     
     /// Eight seconds of silence.
@@ -689,6 +876,8 @@ final class PresenceRepository: ObservableObject {
         
         service.stopObservingOwnAsk()
         askTimeout = nil
+        borrowTask?.cancel()
+        borrowTask = nil
         
         if reaching {
             Log.presence.debug("Presence - nobody lit was out there, still waiting")
@@ -707,6 +896,8 @@ final class PresenceRepository: ObservableObject {
         
         askTimeout?.cancel()
         askTimeout = nil
+        borrowTask?.cancel()
+        borrowTask = nil
         service.stopObservingOwnAsk()
         self.ask = .idle
 
@@ -843,32 +1034,41 @@ final class PresenceRepository: ObservableObject {
         }
         
         do {
-            try await service.claimAsk(
-                id: wanted.id,
-                giverName: mine.name,
-                giverDesign: mine.design,
-                giverProgress: mine.progress(),
-                giverCountry: mine.country,
-                giverTzOffset: mine.tzOffset
-            )
+            if wanted.id == standInAsk?.id {
+                // Nobody's document to claim: they are standing in this
+                // device's memory and nowhere else.
+                standInWasLit(wanted)
+            } else {
+                try await service.claimAsk(
+                    id: wanted.id,
+                    giverName: mine.name,
+                    giverDesign: mine.design,
+                    giverProgress: mine.progress(),
+                    giverCountry: mine.country,
+                    giverTzOffset: mine.tzOffset
+                )
+            }
             
             Log.presence.debug("Presence - gave \(wanted.name) a light")
             self.giving = wanted
-            
-            // Same net as the asking side: an interrupted animation must not
-            // leave you unable to give anybody else a light.
-            offerNet?.cancel()
-            offerNet = Task { [weak self] in
-                try? await Task.sleep(nanoseconds: 6_000_000_000)
-                guard Task.isCancelled == false else { return }
-                self?.offerFinished()
-            }
+            armOfferNet()
             
         } catch {
             // Somebody was quicker, or the ask expired between the tap and
             // the write. Either way it is no longer there to answer.
             Log.presence.debug("Presence - too late to give \(wanted.name) a light: \(error.localizedDescription)")
             self.offers.removeAll { $0.id == wanted.id }
+        }
+    }
+    
+    /// Same net as the asking side: an interrupted animation must not
+    /// leave you unable to give anybody else a light.
+    private func armOfferNet() {
+        offerNet?.cancel()
+        offerNet = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            guard Task.isCancelled == false else { return }
+            self?.offerFinished()
         }
     }
     
@@ -892,6 +1092,10 @@ final class PresenceRepository: ObservableObject {
 
         guard let lit = giving else { return }
         self.giving = nil
+        
+        // Somebody else may have asked while the two of you were tip to
+        // tip, and nothing but a new snapshot would otherwise notice.
+        defer { lightWhoeverIsAsking() }
 
         // Both sides of you already taken. The light was still theirs to
         // have - capping the company is reasonable, capping that is not.
@@ -1156,5 +1360,381 @@ final class PresenceRepository: ObservableObject {
             // minutes after it expired, precisely for this.
             Log.presence.debug("Presence - could not remove the wait, leaving it to the sweep: \(error.localizedDescription)")
         }
+    }
+
+    // MARK: - Lighting whoever asks
+    
+    /// Answers the oldest open ask, if the setting says to.
+    ///
+    /// Called whenever the asks change. It goes through `offerLight` like a
+    /// tap does, so everything a tap cannot do this cannot do either: no
+    /// light without a lit cigarette, one handoff at a time, and a race
+    /// with somebody else's lighter is still settled by the server.
+    private func lightWhoeverIsAsking() {
+        
+        guard autoLight, autoLightTask == nil, giving == nil,
+              publishedBreak?.isLive() == true,
+              offers.contains(where: { $0.isOpen() })
+        else { return }
+        
+        let beat = autoLightBeat
+        
+        autoLightTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(beat * 1_000_000_000))
+            guard Task.isCancelled == false, let self = self else { return }
+            self.autoLightTask = nil
+            
+            // Looked at again rather than remembered: a second is long
+            // enough for somebody else to have lit them, or for the setting
+            // to have been turned off.
+            guard self.autoLight, self.giving == nil,
+                  let wanted = self.offers
+                    .filter({ $0.isOpen() })
+                    .min(by: { $0.createdAt < $1.createdAt })
+            else { return }
+            
+            Log.presence.debug("Presence - lighting \(wanted.name) without being asked twice")
+            await self.offerLight(to: wanted)
+        }
+    }
+    
+    // MARK: - A light taken rather than given
+    
+    /// Nobody answered by hand, so take one from a cigarette that says
+    /// anybody may.
+    ///
+    /// This is what makes lighting whoever asks work with the lighter's
+    /// phone in their pocket, which is where it is. Their document is still
+    /// out here saying so, and that is all this needs: pick one of them at
+    /// random, answer your own ask in its name, and the rest - the handoff,
+    /// them standing with you for what is left of theirs - is what happens
+    /// after any answer. The rules will not have it for a break that is not
+    /// lit or did not offer.
+    private func mayTakeALight(for outgoing: BreakAsk) {
+        
+        let beat = borrowBeat
+        
+        borrowTask?.cancel()
+        borrowTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(beat * 1_000_000_000))
+            guard Task.isCancelled == false, let self = self else { return }
+            self.borrowTask = nil
+            
+            guard self.ask.openAsk?.id == outgoing.id, outgoing.isOpen(),
+                  let lender = self.realCourtyard.filter({ $0.lendsALight() }).randomElement()
+            else { return }
+            
+            do {
+                try await self.service.borrowLight(askId: outgoing.id, from: lender, at: .now)
+                Log.presence.debug("Presence - took a light from \(lender.name), who offers one to anybody")
+            } catch {
+                // Somebody answered in the same moment, or the lender went
+                // out. The ask is still open or already answered; either
+                // way nothing here needs undoing.
+                Log.presence.debug("Presence - could not take a light from \(lender.name): \(error.localizedDescription)")
+            }
+        }
+    }
+    
+    /// Starts listening for lights taken from this break, if it offers one.
+    private func watchForLightsTaken() {
+        
+        service.stopObservingLightsTaken()
+        
+        guard let mine = publishedBreak, mine.autoLight == true else { return }
+        
+        service.observeLightsTaken(from: mine.id) { [weak self] taken in
+            Task { @MainActor in
+                self?.lightsWereTaken(taken)
+            }
+        }
+    }
+    
+    /// Somebody took a light from your cigarette, now or while the phone
+    /// was in your pocket.
+    ///
+    /// If it is happening as you look, it plays like a light you gave by
+    /// hand. If it happened a while ago they are simply beside you when you
+    /// look, their cigarette as far down as it has got. When several took
+    /// one while you were away, only the latest comes to stand with you:
+    /// that was the owner's call, and it keeps coming back to the app from
+    /// being a queue of handoffs.
+    private func lightsWereTaken(_ taken: [BreakAsk]) {
+        
+        guard let mine = publishedBreak, mine.isLive() else { return }
+        
+        // Their ask is gone, which is them going back in early.
+        let still = Set(taken.map(\.id))
+        for id in lentTo.subtracting(still) {
+            lentTo.remove(id)
+            companionTimers[id]?.cancel()
+            companionLeft(id)
+        }
+        
+        let when: (BreakAsk) -> Date = { $0.claimedAt ?? $0.createdAt }
+        let fresh = taken.filter { lightsSeen.contains($0.id) == false }
+        fresh.forEach { lightsSeen.insert($0.id) }
+        
+        guard let latest = fresh.max(by: { when($0) < when($1) }) else { return }
+        
+        let litAt = when(latest)
+        let beside = Companion(lit: latest, at: litAt)
+        
+        guard beside.hasGone() == false, isAlreadyBeside(beside) == false else { return }
+        
+        Log.presence.debug("Presence - \(latest.name) took a light from yours")
+        lentTo.insert(latest.id)
+        
+        if giving == nil, Date.now.timeIntervalSince(litAt) < 3 {
+            self.offers.removeAll { $0.id == latest.id }
+            self.giving = latest
+            armOfferNet()
+            return
+        }
+        
+        guard company.isFull == false else { return }
+        stand(with: beside, since: mine.startedAt)
+    }
+    
+    /// The setting changed with a cigarette lit: say so on the document,
+    /// in either direction.
+    func autoLightChanged() async {
+        
+        guard var mine = publishedBreak, mine.isLive(),
+              (mine.autoLight == true) != autoLight
+        else { return }
+        
+        mine.autoLight = autoLight ? true : nil
+        
+        do {
+            try await service.publish(mine)
+            self.publishedBreak = mine
+            watchForLightsTaken()
+        } catch {
+            Log.presence.error("Presence - could not republish the break: \(error.localizedDescription)")
+        }
+    }
+    
+    // MARK: - Stand-ins
+    
+    /// Everybody whose name is spoken for, so a stand-in is never rolled
+    /// onto somebody else's spot.
+    private var namesOutThere: Set<String> {
+        Set(realCourtyard.map(\.name) + echoes.map(\.name) + offers.map(\.name)
+            + company.companions.map(\.name) + [standIn?.name, publishedBreak?.name].compactMap { $0 })
+    }
+    
+    /// The real courtyard, and the stand-in if one is out there.
+    private func drawCourtyard() {
+        
+        guard watchingCourtyard else { return }
+        
+        var out = realCourtyard
+        if let standIn = standIn, standIn.isLive() { out.append(standIn) }
+        self.courtyard = out
+    }
+    
+    /// Never fewer than two or three embers.
+    ///
+    /// Real ones first, and only as many made-up ones as it takes to reach
+    /// the floor. They are kept for as long as they could plausibly still
+    /// be warm and then rolled again all together, which is what keeps
+    /// their colours apart: three rolled at once are spread round the
+    /// wheel, three rolled on three occasions are whatever they are.
+    private func keepTheDarkWarm() {
+        
+        guard standIns != nil else { return }
+        
+        let real = echoes.filter { $0.isStandIn == false }
+        let short = emberFloor - real.count
+        
+        guard short > 0 else {
+            self.echoes = real
+            return
+        }
+        
+        let now = Date.now
+        let stale = standInEmbers.contains { now.timeIntervalSince($0.endsAt) > echoWindow }
+        
+        if stale || standInEmbers.count < short {
+            standInEmbers = StandIn.embers(
+                count: emberFloor,
+                avoiding: namesOutThere,
+                within: echoWindow,
+                now: now
+            )
+        }
+        
+        self.echoes = real + standInEmbers.prefix(short)
+    }
+    
+    /// Somebody made up walks out lit, if this is a smoke for it and
+    /// nobody real is out there. Returns whoever is out, new or not.
+    @discardableResult
+    private func standInComesOut() -> BreakPresence? {
+        
+        // Already out, with enough left to be worth meeting.
+        if let out = standIn, out.progress() < 0.85 { return out }
+        
+        guard let standIns = standIns, standIns.isDue || standInCameOut,
+              realCourtyard.isEmpty
+        else { return nil }
+        
+        // Lit a little while ago, so they are plainly somebody who was
+        // already out here rather than somebody who appeared on cue.
+        let burnt = TimeInterval.random(in: 0.05...0.3) * Date.breakLength
+        let out = StandIn.presence(
+            startedAt: Date.now.addingTimeInterval(-burnt),
+            design: StandIn.design(avoiding: namesOutThere)
+        )
+        
+        // Part of this smoke, and so not of the next one.
+        standInCameOut = true
+        
+        standInIsOut(out)
+        return out
+    }
+    
+    /// Puts a lit stand-in in the courtyard for what is left of theirs.
+    private func standInIsOut(_ out: BreakPresence) {
+        
+        self.standIn = out
+        Log.presence.debug("Presence - \(out.name) is a stand-in, out here because nobody else is")
+        
+        standInLeaves?.cancel()
+        standInLeaves = Task { [weak self] in
+            let left = out.endsAt.timeIntervalSinceNow
+            if left > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(left * 1_000_000_000))
+            }
+            guard Task.isCancelled == false, let self = self else { return }
+            if self.standIn?.id == out.id { self.standIn = nil }
+            self.drawCourtyard()
+        }
+        
+        drawCourtyard()
+    }
+    
+    /// The courtyard was looked at and found empty, before any cigarette
+    /// was lit. Half the time that is when the stand-in is already there.
+    private func standInMayComeOutEarly() {
+        
+        guard let standIns = standIns, publishedBreak == nil,
+              standIns.isDue, realCourtyard.isEmpty
+        else { return }
+        
+        if standInIsEarly == nil { standInIsEarly = standIns.comesOutEarly() }
+        guard standInIsEarly == true else { return }
+        
+        standInComesOut()
+    }
+    
+    /// You asked. If a stand-in is out here, or this is a smoke for one,
+    /// they answer - but late, so that anybody real has had every chance
+    /// to get there first.
+    private func standInMayAnswer(_ outgoing: BreakAsk) {
+        
+        guard let standIns = standIns, let giver = standInComesOut() else { return }
+        
+        let wait = TimeInterval.random(in: standIns.answerDelay)
+        
+        standInAnswer?.cancel()
+        standInAnswer = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+            guard Task.isCancelled == false, let self = self else { return }
+            
+            guard self.ask.openAsk?.id == outgoing.id, outgoing.isOpen(),
+                  giver.isLive()
+            else { return }
+            
+            var answered = outgoing
+            answered.claimed = true
+            answered.giverName = giver.name
+            answered.giverDesign = giver.design
+            answered.giverProgress = giver.progress()
+            answered.giverCountry = giver.country
+            answered.giverTzOffset = giver.tzOffset
+            
+            // Exactly where a real answer arrives, so everything after it
+            // - the handoff, the wait taken down, your ask removed from the
+            // server, them staying for the rest of theirs - is the same
+            // code rather than a second copy of it.
+            self.ownAskChanged(answered)
+        }
+    }
+    
+    /// A new cigarette of yours was lit: one more towards the next
+    /// stand-in, or the one a stand-in is part of.
+    private func smokeCounted() {
+        
+        guard let standIns = standIns else { return }
+        
+        var withStandIn = standInCameOut
+        
+        // Due, and nobody has come out yet - so they come out during it,
+        // unlit, and ask you.
+        if withStandIn == false, standIns.isDue,
+           realCourtyard.isEmpty, offers.isEmpty, company.companions.isEmpty {
+            
+            withStandIn = true
+            let wait = TimeInterval.random(in: standIns.askDelay)
+            
+            standInArrival?.cancel()
+            standInArrival = Task { [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+                guard Task.isCancelled == false else { return }
+                self?.standInAsks()
+            }
+        }
+        
+        standIns.smokeStarted(withStandIn: withStandIn)
+        standInCameOut = false
+        standInIsEarly = nil
+    }
+    
+    /// A stand-in walks out unlit and asks, the way anybody does.
+    private func standInAsks() {
+        
+        guard standInAsk == nil, giving == nil, company.isFull == false,
+              let mine = publishedBreak,
+              mine.endsAt.timeIntervalSinceNow > BreakAsk.window
+        else { return }
+        
+        let asking = StandIn.ask(avoiding: namesOutThere)
+        
+        self.standInAsk = asking
+        self.offers.append(asking)
+        Log.presence.debug("Presence - \(asking.name) is a stand-in, asking for a light")
+        
+        standInAskEnds?.cancel()
+        standInAskEnds = Task { [weak self] in
+            let left = asking.expiresAt.timeIntervalSinceNow
+            if left > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(left * 1_000_000_000))
+            }
+            guard Task.isCancelled == false, let self = self else { return }
+            guard self.standInAsk?.id == asking.id else { return }
+            self.standInAsk = nil
+            self.offers.removeAll { $0.id == asking.id }
+        }
+        
+        lightWhoeverIsAsking()
+    }
+    
+    /// You lit the stand-in. They stop asking and start smoking, which
+    /// makes them one more lit cigarette out here - and still out here
+    /// after yours is finished, as anybody you lit would be.
+    private func standInWasLit(_ asked: BreakAsk) {
+        
+        standInAskEnds?.cancel()
+        standInAskEnds = nil
+        standInAsk = nil
+        self.offers.removeAll { $0.id == asked.id }
+        
+        standInIsOut(StandIn.presence(
+            startedAt: .now,
+            design: asked.design,
+            tzOffset: asked.tzOffset
+        ))
     }
 }
