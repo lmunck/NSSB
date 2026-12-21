@@ -13,7 +13,8 @@ An iPhone + Apple Watch app for taking a 5-minute "smoke break" **without the ci
 
 | Feature | iPhone | Watch |
 |---|---|---|
-| Tap the cigarette to start/cancel a 5-minute break | ✅ | ✅ |
+| Tap the cigarette to start a 5-minute break, hold it to cancel | ✅ | ✅ |
+| Tap a lit cigarette to knock the ash off | ✅ | ✅ |
 | Notification when the break ends | ✅ | ✅ |
 | Breaks today / average / total, and money saved | ✅ | ✅ |
 | Random daily reminders | ✅ | – |

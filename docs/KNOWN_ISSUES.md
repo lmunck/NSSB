@@ -144,21 +144,22 @@ matching of a companion to their document. None of it has been seen move - the
 wobble, the ash falling and growing back are keyframe animations nobody has
 watched on a device, on either the phone or the watch.
 
-- **Where a tap lands is a decision that was taken, not asked.** A tap on the
-  cigarette has always put it out. So only the lit end, and the air above it
-  where the cigarette used to be, knocks the ash; a tap on the paper or the
-  filter still cancels the break. The zone is wider than the cigarette and
-  starts a little above it (`CigaretteView`, the first `.overlay`). If tapping
-  anywhere should knock the ash, putting the cigarette out needs another
-  gesture, and that is the owner's call.
+- **A tap knocks the ash; a hold puts it out.** The owner's call, the same
+  day: a tap anywhere on a lit cigarette knocks at the ash, and putting it out
+  takes holding a finger on it for 0.6 seconds (`CigaretteView.holdToPutOut`).
+  This changes what a tap has done since 1.0, on the phone and on the watch,
+  and nothing in the app says so - somebody who taps to cancel a break now
+  gets a wobble instead. Whether and where to tell them is the owner's.
 - **Every tap is a write, and a read for everybody with the app open.** One
   write at a time, the latest state only, so a burst of taps is a few writes
   rather than one each - but it is the first thing in the courtyard whose cost
   depends on how fidgety somebody is.
 - **The watch knocks its own ash and tells nobody.** It has no courtyard to
   tell. A tap on the wrist is not shown on the phone or to a companion.
-- **VoiceOver cannot do it.** The cigarette is one button whose action is to
-  light it or put it out; nothing was added for the ash.
+- **VoiceOver's words are mine.** The cigarette's action is now to light it
+  or knock the ash; putting it out is a custom action named "Put it out", and
+  the hint reads "Knocks the ash off. Hold to put it out and cancel the
+  break". Neither has been heard on a device.
 
 ---
 
