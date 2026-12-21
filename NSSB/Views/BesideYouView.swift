@@ -52,6 +52,10 @@ struct Visitor: Identifiable {
     /// Where they end up once the tips have touched.
     var goes: Destination = .besideYou
 
+    /// The ash on their cigarette, as their own phone last said it was.
+    /// Untouched for somebody whose phone says nothing about it.
+    var ash: Ash = Ash()
+
     /// The document they came from, not their name. Two people can be
     /// called the same thing, and the same person coming back out certainly
     /// is - and keying this on the name made them one entry, so the one
@@ -296,6 +300,11 @@ struct VisitorCigaretteView: View {
 
     private var width: CGFloat { max(1, height * design.widthPercentage) }
     private var glowHeight: CGFloat { lit ? height * design.glowPercentage : 0 }
+
+    /// What is drawn of it: all of it, until they knock some off. The
+    /// geometry above and below goes on using the full length, so the tip
+    /// the two of you met at does not move when their ash falls.
+    private var ashHeight: CGFloat { glowHeight * visitor.ash.length(at: now) }
     private var filterHeight: CGFloat { height * design.filterPercentage }
 
     private var bodyHeight: CGFloat {
@@ -509,15 +518,15 @@ struct VisitorCigaretteView: View {
             VStack(spacing: 0) {
 
                 Color.clear
-                    .frame(width: width, height: spacerHeight)
+                    .frame(width: width, height: spacerHeight + glowHeight - ashHeight)
 
                 // The real ember, not the flat glow the courtyard draws.
                 // Across the courtyard that simplification is invisible;
                 // standing here at full height beside a cigarette that is
                 // burning properly, it read as an unlit tip painted orange.
                 if lit {
-                    CigaretteAshView(design: design, height: glowHeight, width: width)
-                        .frame(width: width, height: glowHeight)
+                    CigaretteAshView(design: design, height: ashHeight, width: width)
+                        .frame(width: width, height: ashHeight)
                 }
 
                 LinearGradient(gradient: Gradient(colors: design.bodyArray),
@@ -535,6 +544,14 @@ struct VisitorCigaretteView: View {
                 .frame(width: width, height: filterHeight)
             }
             .frame(width: width, height: height)
+            // They tapped their ash, and you were standing right there.
+            .animation(.easeIn(duration: 0.2), value: visitor.ash.drops)
+            .modifier(Knocked(taps: visitor.ash.taps))
+            .overlay(alignment: .top) {
+                FallingAsh(design: design, width: width, height: glowHeight * 0.5,
+                           drops: visitor.ash.drops, mirrored: mirrored)
+                    .offset(y: spacerHeight)
+            }
 
             // Their name, at the size your own is, because their cigarette
             // is the size yours is. Where they are in their own day travels

@@ -42,6 +42,7 @@ Several sessions may be open on this repo at once, and in November 2026 two of t
 |---|---|
 | Break length, break stats | `Shared/Extensions/ExtDate.swift` |
 | Start/stop/complete a break, the cigarette | `Shared/CigaretteViews/CigaretteView.swift` |
+| Knocking the ash off, and what a companion sees of it | `Ash` in `Shared/CigaretteViews/CigaretteAshView.swift`, `PresenceRepository.ashKnocked` / `companionsCaughtUp` |
 | Merge rules, stamping | `Shared/Models/NonSmokingData.swift` |
 | Sending/receiving | `NSSB/Logic/WCSessionPhone.swift`, `NSSB WatchKit Extension/Logic/WCSessionWatch.swift` |
 | Save/load, legacy migration | `Shared/Logic/CodingFunctions.swift` |

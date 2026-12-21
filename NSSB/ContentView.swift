@@ -107,6 +107,7 @@ struct ContentView: View {
                             menu: $menu,
                             cigOpacity: cigOpacity,
                             litByStranger: litByStranger,
+                            onAsh: { presence.ashKnocked($0) },
                             height: cigHeight,
                             data: $model.data
                         )
@@ -428,7 +429,8 @@ extension ContentView {
             from: CGPoint(x: spot.x, y: spot.y),
             depth: spot.depth,
             handoff: handoff,
-            goes: room ? .besideYou : .backOutside(CGPoint(x: home.x, y: home.y))
+            goes: room ? .besideYou : .backOutside(CGPoint(x: home.x, y: home.y)),
+            ash: presence.ashes[companion.id] ?? Ash()
         )
     }
     

@@ -24,7 +24,20 @@ struct CigaretteView: View {
     /// no courtyard.
     var litByStranger:Date? = nil
     
+    /// Told every time the ash is tapped, with what the tap left. The phone
+    /// passes this on to whoever is standing with you; the watch, which has
+    /// nobody to tell, leaves it nil.
+    var onAsh:((Ash) -> Void)? = nil
+    
     @State private var appeared:Bool = false
+    
+    // Ash
+    @State private var ash = Ash()
+    @State private var tapper = AshTapper()
+    
+    /// How much of the ash is drawn, 0 to 1. Kept apart from `ash` so that
+    /// it can fall in a fifth of a second and grow back a second at a time.
+    @State private var ashLength:Double = 1
     
     // Cigarette design
     var height:CGFloat
@@ -42,11 +55,17 @@ struct CigaretteView: View {
     //var breakCompleted:() -> Void
     
     // Cigarette dimensions
-    var glowHeight:CGFloat {
+    /// The ash at its full length. The paper is measured against this one,
+    /// so knocking the ash off shortens the cigarette rather than handing
+    /// the missing length back to the body.
+    var fullGlowHeight:CGFloat {
         self.breakProgress != nil ? self.height * design.glowPercentage : 0
     }
+    var glowHeight:CGFloat {
+        fullGlowHeight * ashLength
+    }
     var bodyHeight:CGFloat {
-        let fullHeight:CGFloat = (design.bodyPercentage + design.glowPercentage) * self.height - self.glowHeight
+        let fullHeight:CGFloat = (design.bodyPercentage + design.glowPercentage) * self.height - self.fullGlowHeight
         if let breakProgress = self.breakProgress {
             var bodyHeight = fullHeight - fullHeight * breakProgress
             if bodyHeight < 0 { bodyHeight = 0 }
@@ -124,8 +143,35 @@ struct CigaretteView: View {
             }
             .frame(width: width, height: self.height)
             .transition(.opacity)
+            .modifier(Knocked(taps: ash.taps))
+            // A tap lights it, and once it is lit a tap knocks at the ash.
+            // Putting it out takes a hold, so that fidgeting with a lit
+            // cigarette can never end the break by accident.
             .onTapGesture {
                 toggleSmokebreak()
+            }
+            .onLongPressGesture(minimumDuration: Self.holdToPutOut) {
+                putOut()
+            }
+            // The lit end, and the air above it where the cigarette used to
+            // be, take the same tap and the same hold. Wider than the
+            // cigarette and a little taller than the tip, because the tip
+            // is a few points across and is where a finger aims.
+            .overlay(alignment: .top) {
+                if breakProgress != nil && menu == .cigarette {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .frame(width: max(width * 3, 66),
+                               height: spacerHeight + glowHeight + max(width * 0.5, 16) + 24)
+                        .offset(y: -24)
+                        .onTapGesture { knockAsh() }
+                        .onLongPressGesture(minimumDuration: Self.holdToPutOut) { putOut() }
+                        .accessibilityHidden(true)
+                }
+            }
+            .overlay(alignment: .top) {
+                FallingAsh(design: design, width: width, height: fullGlowHeight * 0.5, drops: ash.drops)
+                    .offset(y: spacerHeight)
             }
             // Without this VoiceOver finds a stack of gradients and a tap
             // gesture, which is to say nothing at all: no name, no state, and
@@ -138,7 +184,8 @@ struct CigaretteView: View {
             .accessibilityValue(spokenState)
             .accessibilityHint(data.breakStarted == nil
                                ? "Starts a five minute non-smoking break"
-                               : "Puts it out and cancels the break")
+                               : "Knocks the ash off. Hold to put it out and cancel the break")
+            .accessibilityAction(named: "Put it out") { putOut() }
             .background {
                 
                 let wave:CGFloat = sin((breakProgress ?? 0) * Date.breakLength) * 0.5 + 0.5
@@ -217,6 +264,9 @@ struct CigaretteView: View {
                     } else {
                         self.breakProgress = startDate.breakProgress()
                     }
+                    
+                    // Growing back, a second's worth at a time.
+                    self.ashLength = ash.length()
                 }
             } else {
                 
@@ -235,6 +285,7 @@ struct CigaretteView: View {
                 if self.secondsLeft != 0 {
                     self.secondsLeft = 0
                 }
+                freshAsh()
             }
                 
         } else {
@@ -246,25 +297,69 @@ struct CigaretteView: View {
             if self.secondsLeft != 0 {
                 self.secondsLeft = 0
             }
+            freshAsh()
             
         }
     }
     
-    // Smoke update update
+    /// A new cigarette has all of its ash, and nobody has tapped it yet.
+    func freshAsh() {
+        if ash != Ash() {
+            ash = Ash()
+            tapper = AshTapper()
+        }
+        if ashLength != 1 {
+            ashLength = 1
+        }
+    }
+    
+    /// One tap on a lit cigarette. Every one of them shows; every second to
+    /// fourth one knocks the ash off, and then it grows back.
+    func knockAsh() {
+        
+        guard data.breakStarted != nil else { return }
+        
+        if tapper.tap(&ash) {
+            withAnimation(.easeIn(duration: 0.2)) {
+                ashLength = Ash.stub
+            }
+        }
+        
+        #if os(iOS)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        #endif
+        
+        onAsh?(ash)
+    }
+    
+    /// How long a finger has to stay down to put a lit cigarette out.
+    static let holdToPutOut: Double = 0.6
+    
+    /// A tap. It brings the cigarette back from a menu, lights it if it is
+    /// not lit, and knocks at the ash if it is. It never puts it out.
     func toggleSmokebreak() {
         if menu != .cigarette {
             self.menu = .cigarette
+        } else if self.data.breakStarted != nil {
+            knockAsh()
         } else {
-            if self.data.breakStarted != nil {
-                self.breakProgress = nil
-                self.data.breakStarted = nil
-                removeNotifications()
-            } else {
-                lightUp()
-            }
-            //sendUpdate()
-            
+            lightUp()
         }
+    }
+    
+    /// A hold. Puts a lit cigarette out and cancels the break; does nothing
+    /// to one that is not lit, or while a menu is showing.
+    func putOut() {
+        
+        guard menu == .cigarette, data.breakStarted != nil else { return }
+        
+        self.breakProgress = nil
+        self.data.breakStarted = nil
+        removeNotifications()
+        
+        #if os(iOS)
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        #endif
     }
     
     /// Lights the cigarette. One place, whether it was a tap or a stranger.
@@ -284,6 +379,7 @@ struct CigaretteView: View {
         temp.breakStarted = instant
         self.data = temp
         
+        freshAsh()
         self.breakProgress = 0
         setNotification()
     }

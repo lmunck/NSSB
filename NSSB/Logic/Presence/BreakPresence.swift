@@ -140,7 +140,20 @@ struct BreakPresence: Codable, Equatable, Identifiable, CourtyardStranger {
     /// knowing where "there" is.
     let tzOffset: Int
     
-    let design: CigDesign
+    /// A var because it can change with the cigarette lit: somebody who
+    /// goes into Customize halfway through is holding a different-looking
+    /// cigarette when they come out, and whoever is standing with them
+    /// should see that. The name does not change with it - the rules pin
+    /// `name` for the life of a break, and where somebody stands is derived
+    /// from it.
+    var design: CigDesign
+    
+    /// The ash, as three plain fields rather than one nested value, so a
+    /// build that has never heard of them reads the rest of the document
+    /// exactly as before. All absent until the first tap. See `Ash`.
+    var ashTaps: Int? = nil
+    var ashDrops: Int? = nil
+    var ashedAt: Date? = nil
     
     /// True when this cigarette will light anybody who asks, whether or
     /// not its owner is looking.
@@ -188,6 +201,16 @@ extension BreakPresence {
             design: design,
             autoLight: autoLight ? true : nil
         )
+    }
+    
+    /// The ash on the end of it, untouched if nobody has said otherwise.
+    var ash: Ash {
+        get { Ash(taps: ashTaps ?? 0, drops: ashDrops ?? 0, droppedAt: ashedAt) }
+        set {
+            ashTaps = newValue.taps
+            ashDrops = newValue.drops
+            ashedAt = newValue.droppedAt
+        }
     }
     
     /// Whether somebody asking may simply take a light from this one: it
