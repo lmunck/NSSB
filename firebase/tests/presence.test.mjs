@@ -139,6 +139,23 @@ describe('presence: a published break is not editable', () => {
         await assertSucceeds(setDoc(doc(mine(), 'presence/b1'), published))
     })
 
+    it('lets the owner republish it with the ash knocked off and a cigarette that looks different', async () => {
+        // What a break is allowed to say about itself while it burns: the
+        // taps on the ash, and the design, which can be changed with the
+        // cigarette lit. Written whole, the way the app writes it.
+        await assertSucceeds(setDoc(doc(mine(), 'presence/b1'), {
+            ...published,
+            design: { ...design, paperColor: 'black', length: 0.6 },
+            ashTaps: 3,
+            ashDrops: 1,
+            ashedAt: new Date()
+        }))
+    })
+
+    it('refuses a stranger knocking the ash off somebody else\'s cigarette', async () => {
+        await assertFails(updateDoc(doc(theirs(), 'presence/b1'), { ashTaps: 1 }))
+    })
+
     it('refuses the owner extending their own break', async () => {
         const endsAt = new Date(published.endsAt.getTime() + minutes(5))
         await assertFails(updateDoc(doc(mine(), 'presence/b1'), { endsAt }))

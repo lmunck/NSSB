@@ -1,7 +1,7 @@
 # Known issues
 
-Seven. **Nothing here stops the app working**, and two of them stand between
-it and other people's phones: three are limits to live with, two are corners
+Eight. **Nothing here stops the app working**, and two of them stand between
+it and other people's phones: three are limits to live with, three are corners
 nobody has checked, one came out of a readiness survey on 2026-11-27 and is
 about shipping rather than about the code, and one is a domain that stopped
 answering, found on 2026-12-05 while 2.0 was being made ready for review.
@@ -65,6 +65,7 @@ carry to somebody who cannot see it. Don't re-open it as a finding.
 | 4 | Watch sync between simulators | a check |
 | 5 | App Check is not enforced | a console switch |
 | 6 | Stand-ins and lighting whoever asks, on a phone | a check, and words |
+| 7 | Knocking the ash off, on a phone | a check, and a decision |
 
 ---
 
@@ -133,6 +134,31 @@ Things known without looking:
 - **The info panel does not mention stand-ins.** The flag (`StandIn.flag`) is
   the whole of the disclosure, and the info panel still says the courtyard is
   strangers. The words are the owner's.
+
+### 7. Knocking the ash off, on a phone
+
+Arrived on 2026-12-21, with a companion's cigarette following their own break
+document: their taps, their ash falling, and their design if they change it
+with the cigarette lit. `AshTests` covers the counting, the publishing and the
+matching of a companion to their document. None of it has been seen move - the
+wobble, the ash falling and growing back are keyframe animations nobody has
+watched on a device, on either the phone or the watch.
+
+- **Where a tap lands is a decision that was taken, not asked.** A tap on the
+  cigarette has always put it out. So only the lit end, and the air above it
+  where the cigarette used to be, knocks the ash; a tap on the paper or the
+  filter still cancels the break. The zone is wider than the cigarette and
+  starts a little above it (`CigaretteView`, the first `.overlay`). If tapping
+  anywhere should knock the ash, putting the cigarette out needs another
+  gesture, and that is the owner's call.
+- **Every tap is a write, and a read for everybody with the app open.** One
+  write at a time, the latest state only, so a burst of taps is a few writes
+  rather than one each - but it is the first thing in the courtyard whose cost
+  depends on how fidgety somebody is.
+- **The watch knocks its own ash and tells nobody.** It has no courtyard to
+  tell. A tap on the wrist is not shown on the phone or to a companion.
+- **VoiceOver cannot do it.** The cigarette is one button whose action is to
+  light it or put it out; nothing was added for the ash.
 
 ---
 

@@ -98,6 +98,12 @@ struct NSSBApp: App {
                     }
                 }
             
+            // The cigarette was changed with it lit. Whoever is standing
+            // beside it should be looking at the one you are holding now.
+                .onChange(of: model.data.cigDesign) { _, design in
+                    presence.designChanged(design)
+                }
+            
             // Add model to environment for entire app
                 .environmentObject(model)
                 .environmentObject(presence)

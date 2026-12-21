@@ -905,3 +905,297 @@ final class TakenLightTests: XCTestCase {
         XCTFail("timed out waiting for \(what)")
     }
 }
+
+// MARK: - Ash, and a cigarette that changes while it burns
+
+/// Tapping the ash off, and both things somebody standing with you is now
+/// shown as they happen: the tapping, and your cigarette being changed.
+@MainActor
+final class AshTests: XCTestCase {
+
+    private var service: SimulatedPresenceService!
+
+    override func setUp() async throws {
+        UserDefaults.standard.removeObject(forKey: "presence.liveBreakId")
+        UserDefaults.standard.removeObject(forKey: "presence.liveBreakStart")
+        service = SimulatedPresenceService(crowd: 0)
+    }
+
+    override func tearDown() async throws {
+        service = nil
+    }
+
+    // MARK: The ash itself
+
+    func testOneTapIsNeverEnough() {
+
+        for needed in 2...4 {
+            var ash = Ash()
+            var tapper = AshTapper(needed: needed)
+
+            for tap in 1..<needed {
+                XCTAssertFalse(tapper.tap(&ash), "tap \(tap) of \(needed) knocked it off")
+            }
+            XCTAssertTrue(tapper.tap(&ash), "tap \(needed) of \(needed) did not")
+
+            XCTAssertEqual(ash.taps, needed, "every tap shows, whether or not anything fell")
+            XCTAssertEqual(ash.drops, 1)
+        }
+    }
+
+    func testTheNumberOfTapsItTakesIsBetweenTwoAndFour() {
+        for _ in 0..<50 {
+            XCTAssertTrue((2...4).contains(AshTapper().needed))
+        }
+    }
+
+    func testTheAshGrowsBackSlowly() {
+
+        let dropped = Date.now
+        let ash = Ash(taps: 3, drops: 1, droppedAt: dropped)
+
+        XCTAssertEqual(Ash().length(), 1, "untouched, it is all there")
+        XCTAssertEqual(ash.length(at: dropped), Ash.stub, accuracy: 0.001)
+
+        let half = ash.length(at: dropped.addingTimeInterval(Ash.regrowth / 2))
+        XCTAssertGreaterThan(half, Ash.stub)
+        XCTAssertLessThan(half, 1)
+
+        XCTAssertEqual(ash.length(at: dropped.addingTimeInterval(Ash.regrowth)), 1, accuracy: 0.001)
+        XCTAssertEqual(ash.length(at: dropped.addingTimeInterval(Ash.regrowth * 3)), 1, "and no further")
+
+        // Somebody else's clock, a little behind: never shorter than the stub.
+        XCTAssertEqual(ash.length(at: dropped.addingTimeInterval(-2)), Ash.stub, accuracy: 0.001)
+    }
+
+    func testThereIsNothingToKnockOffStraightAfterItFell() {
+
+        let start = Date.now
+        var ash = Ash()
+        var tapper = AshTapper(needed: 2)
+
+        XCTAssertFalse(tapper.tap(&ash, at: start))
+        XCTAssertTrue(tapper.tap(&ash, at: start, next: 2))
+
+        // Tapping a bare ember shows, and counts for nothing.
+        for _ in 0..<6 {
+            XCTAssertFalse(tapper.tap(&ash, at: start.addingTimeInterval(1)))
+        }
+        XCTAssertEqual(ash.taps, 8)
+        XCTAssertEqual(ash.drops, 1)
+
+        // Grown back, it takes the full two again rather than falling at
+        // the first touch.
+        let later = start.addingTimeInterval(Ash.regrowth)
+        XCTAssertFalse(tapper.tap(&ash, at: later))
+        XCTAssertTrue(tapper.tap(&ash, at: later))
+        XCTAssertEqual(ash.drops, 2)
+    }
+
+    // MARK: Telling whoever is out here
+
+    func testATapGoesOnYourBreak() async throws {
+
+        let repository = try await self.repository()
+        await repository.breakStarted(at: .now, design: design())
+
+        let dropped = Date.now
+        repository.ashKnocked(Ash(taps: 1))
+        repository.ashKnocked(Ash(taps: 2))
+        repository.ashKnocked(Ash(taps: 3, drops: 1, droppedAt: dropped))
+
+        // Three taps faster than one round trip, and the last one is what
+        // is left standing.
+        try await waitUntil("the taps to be published") {
+            self.service.publishedBreaks.first?.ashTaps == 3
+        }
+
+        let mine = try XCTUnwrap(service.publishedBreaks.first)
+        XCTAssertEqual(mine.ash, Ash(taps: 3, drops: 1, droppedAt: dropped))
+        XCTAssertEqual(service.publishedBreaks.count, 1, "the same break, not another one")
+    }
+
+    func testAnUntappedBreakSaysNothingAboutAsh() async throws {
+
+        let repository = try await self.repository()
+        await repository.breakStarted(at: .now, design: design())
+
+        let mine = try XCTUnwrap(service.publishedBreaks.first)
+        XCTAssertNil(mine.ashTaps)
+        XCTAssertNil(mine.ashDrops)
+        XCTAssertNil(mine.ashedAt)
+        XCTAssertEqual(mine.ash, Ash())
+    }
+
+    func testChangingYourCigaretteWhileItBurnsChangesTheBreakButNotItsName() async throws {
+
+        let repository = try await self.repository()
+        await repository.breakStarted(at: .now, design: design())
+        let before = try XCTUnwrap(service.publishedBreaks.first)
+
+        var changed = design(title: "Papery Kestrel")
+        changed.glow = Color(hue: 0.6, saturation: 1, brightness: 1)
+        changed.widthPercentage = 0.14
+        repository.designChanged(changed)
+
+        try await waitUntil("the new cigarette to be published") {
+            self.service.publishedBreaks.first?.design.widthPercentage == 0.14
+        }
+
+        let after = try XCTUnwrap(service.publishedBreaks.first)
+        XCTAssertEqual(after.design.glow, changed.glow)
+        XCTAssertEqual(after.name, before.name, "the rules pin the name for the life of a break")
+        XCTAssertEqual(after.design.title, before.name)
+        XCTAssertEqual(after.id, before.id)
+        XCTAssertEqual(after.startedAt, before.startedAt)
+        XCTAssertEqual(after.endsAt, before.endsAt)
+    }
+
+    func testNothingIsPublishedWithNoCigaretteLit() async throws {
+
+        let repository = try await self.repository()
+
+        repository.ashKnocked(Ash(taps: 1))
+        repository.designChanged(design(title: "Papery Kestrel"))
+        try await Task.sleep(nanoseconds: 50_000_000)
+
+        XCTAssertTrue(service.publishedBreaks.isEmpty)
+    }
+
+    // MARK: Seeing it on somebody else
+
+    func testWhoeverIsBesideYouIsShownTappingTheirAsh() async throws {
+
+        let (repository, lender, beside) = try await self.smokingWithSomebody()
+
+        XCTAssertTrue(repository.ashes.isEmpty, "nobody has tapped anything yet")
+
+        var tapped = lender
+        tapped.ash = Ash(taps: 1)
+        service.strangerPublishes(tapped)
+        try await waitUntil("the first tap to show") { repository.ashes[beside.id]?.taps == 1 }
+        XCTAssertEqual(repository.ashes[beside.id]?.drops, 0)
+
+        let dropped = Date.now
+        tapped.ash = Ash(taps: 3, drops: 1, droppedAt: dropped)
+        service.strangerPublishes(tapped)
+        try await waitUntil("the ash to fall") { repository.ashes[beside.id]?.drops == 1 }
+        XCTAssertEqual(repository.ashes[beside.id], Ash(taps: 3, drops: 1, droppedAt: dropped))
+    }
+
+    func testWhoeverIsBesideYouIsRedrawnWhenTheyChangeTheirCigarette() async throws {
+
+        let (repository, lender, beside) = try await self.smokingWithSomebody()
+
+        var changed = lender
+        changed.design.glow = Color(hue: 0.6, saturation: 1, brightness: 1)
+        changed.design.widthPercentage = 0.14
+        service.strangerPublishes(changed)
+
+        try await waitUntil("them to be redrawn") {
+            repository.company.companions.first?.design.widthPercentage == 0.14
+        }
+
+        let now = try XCTUnwrap(repository.company.companions.first)
+        XCTAssertEqual(now.design, changed.design)
+        XCTAssertEqual(now.id, beside.id, "the same person, standing where they were")
+        XCTAssertEqual(now.side, beside.side)
+        XCTAssertEqual(now.name, beside.name)
+        XCTAssertEqual(now.startedAt, beside.startedAt)
+    }
+
+    func testSomebodyElseOfTheSameNameIsNotMistakenForThem() async throws {
+
+        let (repository, lender, beside) = try await self.smokingWithSomebody()
+
+        // The same two words out of the hat, lit a minute and a half
+        // later: another person, out in the courtyard.
+        var namesake = BreakPresence.starting(
+            at: lender.startedAt.addingTimeInterval(90),
+            uid: "another-stranger",
+            design: lender.design
+        )
+        namesake.design.widthPercentage = 0.14
+        namesake.ash = Ash(taps: 4, drops: 1, droppedAt: .now)
+        service.strangerPublishes(namesake)
+
+        try await waitUntil("the courtyard to have both") { repository.courtyard.count == 2 }
+        try await Task.sleep(nanoseconds: 50_000_000)
+
+        XCTAssertNil(repository.ashes[beside.id])
+        XCTAssertEqual(repository.company.companions.first?.design, beside.design)
+    }
+
+    func testTheAshGoesWhenTheBreakDoes() async throws {
+
+        let (repository, lender, beside) = try await self.smokingWithSomebody()
+
+        var tapped = lender
+        tapped.ash = Ash(taps: 2)
+        service.strangerPublishes(tapped)
+        try await waitUntil("the tap to show") { repository.ashes[beside.id] != nil }
+
+        await repository.breakEnded()
+
+        XCTAssertTrue(repository.ashes.isEmpty)
+    }
+
+    // MARK: - Helpers
+
+    /// A repository standing with one stranger who lit it, the stranger's
+    /// own break, and the companion they became.
+    private func smokingWithSomebody() async throws -> (PresenceRepository, BreakPresence, Companion) {
+
+        let lender = BreakPresence.starting(
+            at: .now.addingTimeInterval(-0.3 * Date.breakLength),
+            uid: "a-stranger",
+            design: design(title: "Papery Kestrel"),
+            autoLight: true
+        )
+        service.strangerPublishes(lender)
+
+        let repository = try await self.repository()
+        await repository.askForALight(design: design())
+
+        try await waitUntil("the light to be taken") {
+            if case .lit = repository.ask { return true }
+            return false
+        }
+        repository.handoffFinished()
+        await repository.breakStarted(at: .now, design: design())
+
+        let beside = try XCTUnwrap(repository.company.companions.first)
+        XCTAssertEqual(beside.name, lender.name)
+
+        return (repository, lender, beside)
+    }
+
+    private func repository() async throws -> PresenceRepository {
+        let repository = PresenceRepository(service: service)
+        repository.borrowBeat = 0.05
+        await repository.start()
+        return repository
+    }
+
+    private func design(title: String = "Charcoal Gull") -> CigDesign {
+        var design = CigDesign()
+        design.title = title
+        return design
+    }
+
+    private func waitUntil(
+        _ what: String,
+        timeout: TimeInterval = 2,
+        _ condition: () -> Bool
+    ) async throws {
+
+        let deadline = Date.now.addingTimeInterval(timeout)
+
+        while Date.now < deadline {
+            if condition() { return }
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+
+        XCTFail("timed out waiting for \(what)")
+    }
+}

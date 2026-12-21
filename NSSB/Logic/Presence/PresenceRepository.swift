@@ -59,10 +59,21 @@ final class PresenceRepository: ObservableObject {
     /// together with anybody, so there would be nothing to do with them.
     @Published private(set) var waiting: [BreakWait] = []
     
+    /// The ash on the cigarette of each person standing with you, by the
+    /// document that brought them. Only somebody who has tapped theirs is
+    /// in here.
+    @Published private(set) var ashes: [String: Ash] = [:]
+    
     private let service: PresenceService
     
     /// The break this device is currently publishing, if any.
     private var publishedBreak: BreakPresence?
+    
+    /// One write at a time, and never an older one after a newer one: taps
+    /// arrive faster than a round trip, and two writes in flight can land
+    /// in either order.
+    private var republishing = false
+    private var republishAgain = false
     
     /// Fires when the eight seconds are up. Cancelled the moment somebody
     /// answers, so a light that arrives at 7.9 seconds is not thrown away.
@@ -465,6 +476,7 @@ final class PresenceRepository: ObservableObject {
                 self?.courtyardSeen = true
                 self?.drawCourtyard()
                 self?.standInMayComeOutEarly()
+                self?.companionsCaughtUp()
 
                 if others.isEmpty {
                     Log.presence.debug("Presence - courtyard: nobody else out there")
@@ -656,6 +668,7 @@ final class PresenceRepository: ObservableObject {
         companionTimers.values.forEach { $0.cancel() }
         companionTimers = [:]
         if case .idle = company {} else { self.company = .idle }
+        if ashes.isEmpty == false { self.ashes = [:] }
         
         // A break that ran its course is left in place, to linger as an ember
         // for anyone who lights up in the next hour. A break that was
@@ -963,6 +976,7 @@ final class PresenceRepository: ObservableObject {
     private func companionLeft(_ id: String) {
         companionTimers[id] = nil
         arrivals[id] = nil
+        ashes[id] = nil
         guard let gone = company.companions.first(where: { $0.id == id }) else { return }
         Log.presence.debug("Presence - \(gone.name) has gone back in")
         self.company = company.without(id)
@@ -1292,6 +1306,10 @@ final class PresenceRepository: ObservableObject {
         }
         
         armDeparture(of: companion)
+        
+        // They may have changed since the document that brought them here
+        // was written, and the courtyard already knows.
+        companionsCaughtUp()
     }
     
     /// And then they go, each on their own cigarette, which is the only
@@ -1500,18 +1518,112 @@ final class PresenceRepository: ObservableObject {
     /// in either direction.
     func autoLightChanged() async {
         
-        guard var mine = publishedBreak, mine.isLive(),
+        guard let mine = publishedBreak, mine.isLive(),
               (mine.autoLight == true) != autoLight
         else { return }
         
-        mine.autoLight = autoLight ? true : nil
+        let offers = autoLight
+        republish { $0.autoLight = offers ? true : nil }
+        watchForLightsTaken()
+    }
+    
+    // MARK: - What changes about a cigarette while it burns
+    
+    /// You tapped the ash. Whoever is standing with you sees the tap.
+    ///
+    /// It goes on your break's document, which everybody out here is
+    /// already listening to, so there is nothing new for anybody to attach
+    /// and nothing to address: the people beside you look for it and
+    /// nobody else does.
+    func ashKnocked(_ ash: Ash) {
+        republish { $0.ash = ash }
+    }
+    
+    /// You changed your cigarette with it lit.
+    ///
+    /// The name stays what it was when you lit up. The rules will not let
+    /// a break be renamed, where you stand out there is worked out from the
+    /// name, and the people beside you know you by it; a new name is for
+    /// the next cigarette.
+    func designChanged(_ design: CigDesign) {
+        republish {
+            var theirs = design.forCourtyard
+            theirs.title = $0.name
+            $0.design = theirs
+        }
+    }
+    
+    /// Changes the published break and writes it again, whole.
+    ///
+    /// The rules allow the owner to rewrite a break as long as its hash,
+    /// its two instants and its name are what they were, which is all this
+    /// ever leaves alone.
+    private func republish(_ change: (inout BreakPresence) -> Void) {
         
-        do {
-            try await service.publish(mine)
-            self.publishedBreak = mine
-            watchForLightsTaken()
-        } catch {
-            Log.presence.error("Presence - could not republish the break: \(error.localizedDescription)")
+        guard var mine = publishedBreak, mine.isLive() else { return }
+        
+        change(&mine)
+        guard mine != publishedBreak else { return }
+        self.publishedBreak = mine
+        
+        guard republishing == false else {
+            republishAgain = true
+            return
+        }
+        
+        republishing = true
+        
+        Task { [weak self] in
+            while let self = self {
+                self.republishAgain = false
+                
+                // Whatever it is by now, not what it was when this started.
+                guard let latest = self.publishedBreak, latest.isLive() else { break }
+                
+                do {
+                    try await self.service.publish(latest)
+                } catch {
+                    Log.presence.error("Presence - could not republish the break: \(error.localizedDescription)")
+                }
+                
+                if self.republishAgain == false { break }
+            }
+            self?.republishing = false
+        }
+    }
+    
+    /// Their own document, for somebody standing with you.
+    ///
+    /// A companion and a break come from different collections and share
+    /// no id, so this goes by what they do share: the name, and the moment
+    /// the cigarette was lit, which each side worked out for itself and
+    /// which therefore agree to within a handoff's length rather than
+    /// exactly. The instant is what keeps two people who rolled the same
+    /// name apart.
+    private func liveBreak(of companion: Companion) -> BreakPresence? {
+        realCourtyard.first {
+            $0.name == companion.name
+                && abs($0.startedAt.timeIntervalSince(companion.startedAt)) < 30
+        }
+    }
+    
+    /// Brings everybody beside you up to date with their own document:
+    /// what their cigarette looks like now, and what they have done to the
+    /// ash on it.
+    private func companionsCaughtUp() {
+        
+        for companion in company.companions {
+            
+            guard let theirs = liveBreak(of: companion) else { continue }
+            
+            if theirs.design != companion.design {
+                self.company = company.redrawn(companion.id, as: theirs.design)
+            }
+            
+            let ash = theirs.ash
+            if ash != (ashes[companion.id] ?? Ash()) {
+                self.ashes[companion.id] = ash
+            }
         }
     }
     

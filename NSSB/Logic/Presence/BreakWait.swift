@@ -164,7 +164,11 @@ struct Companion: Equatable, CourtyardStranger {
     let id: String
     
     let name: String
-    let design: CigDesign
+
+    /// What their cigarette looked like when they arrived, and then what it
+    /// looks like now: it follows their own document for as long as they
+    /// are out here. See `PresenceRepository.companionsCaughtUp`.
+    var design: CigDesign
     let country: String?
     let tzOffset: Int
 
@@ -371,6 +375,16 @@ enum CompanyState: Equatable {
         if case .together(_, let already) = self {
             return .together(all, since: min(already, since))
         }
+        return .together(all, since: since)
+    }
+    
+    /// The same people, one of them holding a cigarette that now looks
+    /// different.
+    func redrawn(_ id: String, as design: CigDesign) -> CompanyState {
+        guard case .together(var all, let since) = self,
+              let index = all.firstIndex(where: { $0.id == id })
+        else { return self }
+        all[index].design = design
         return .together(all, since: since)
     }
     
